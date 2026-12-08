@@ -1061,6 +1061,10 @@
         <!-- Three.js 3D Scene Container -->
         <div id="lab3dCanvas" style="touch-action: none;" class="w-full h-full cursor-pointer"></div>
 
+        <!-- SELECTED TOOL / REAGENT CLEAR BANNER (ALWAYS CRISP ON MOBILE) -->
+        <div id="selectedToolHud" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-slate-950/90 border-2 border-sky-400 text-white text-xs sm:text-sm font-extrabold shadow-xl whitespace-nowrap">
+        </div>
+
         <!-- HOVER / DRAG TOOLTIP -->
         <div id="hover3dLabel" class="hidden pointer-events-none fixed z-50 px-3 py-1 rounded-lg bg-slate-950/95 text-white text-xs font-extrabold border border-teal-400/60 shadow-lg"></div>
 
@@ -1307,7 +1311,9 @@
     let pipetteGroup3d, pipetteTipLiquidMesh, pipetteRing3d;
     let burnerGroup3d, flameOuter3d, flameInner3d, burnerRing3d;
     let bottleGroupsMap = {};
-    let bottleRingsMap = {};
+      bottleRingsMap = {};
+      window.bottleSpritesMap = {};
+      window.bottleSpriteBaseScale = {};
     let droplets3d = [];
     let lab3dInitialized = false;
 
@@ -1896,6 +1902,12 @@
 
         bottleGroupsMap[b.key] = bGroup;
         bottleRingsMap[b.key] = selRing;
+        window.bottleSpritesMap[b.key] = labelSprite;
+        window.bottleSpriteBaseScale[b.key] = {
+          x: labelSprite.scale.x,
+          y: labelSprite.scale.y,
+          z: labelSprite.position.z
+        };
       });
 
       const dom = renderer3d.domElement;
@@ -1962,8 +1974,39 @@
       Object.keys(bottleRingsMap).forEach(k => {
         const isSel = selectedTool === `reagent:${k}`;
         bottleRingsMap[k].visible = isSel;
-        bottleGroupsMap[k].position.y = bottleGroupsMap[k].userData.baseY + (isSel ? 0.16 : 0);
+        bottleGroupsMap[k].position.y = bottleGroupsMap[k].userData.baseY + (isSel ? 0.22 : 0);
+
+        // تكبير لوحة اسم الـ Reagent المختار وتقريبها للأمام
+        const spr = window.bottleSpritesMap && window.bottleSpritesMap[k];
+        const base = window.bottleSpriteBaseScale && window.bottleSpriteBaseScale[k];
+        if (spr && base) {
+          if (isSel) {
+            spr.scale.set(base.x * 1.45, base.y * 1.45, 1);
+            spr.position.z = base.z + 0.55;
+          } else {
+            spr.scale.set(base.x, base.y, 1);
+            spr.position.z = base.z;
+          }
+        }
       });
+
+      // تحديث الشريط العلوي الواضح مهما كانت دقة الشاشة
+      const hud = document.getElementById('selectedToolHud');
+      if (hud) {
+        if (selectedTool === 'none') {
+          hud.classList.add('hidden');
+        } else if (selectedTool === 'pipette') {
+          hud.textContent = pipetteHasSample
+            ? 'Selected: Micropipette (2 ml Urine Loaded)'
+            : 'Selected: Micropipette (2 ml)';
+          hud.classList.remove('hidden');
+        } else if (selectedTool.startsWith('reagent:')) {
+          const rKey = selectedTool.split(':')[1];
+          const grp = bottleGroupsMap[rKey];
+          hud.textContent = `Selected: ${grp ? grp.userData.label : (reagentNamesMap[rKey] || rKey)}`;
+          hud.classList.remove('hidden');
+        }
+      }
     }
 
     function onPointerHover3D(e) {
