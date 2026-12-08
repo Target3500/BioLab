@@ -1408,16 +1408,16 @@
     // Ultra-crisp High-DPI Label Texture (1024x280 with Anisotropic Filtering)
     function make3DLabelSprite(text, bgColor = '#090d16', textColor = '#ffffff', borderColor = '#38bdf8', subText = '') {
       const canvas = document.createElement('canvas');
-      canvas.width = 1024;
-      canvas.height = subText ? 340 : 280;
+      canvas.width = 512;
+      canvas.height = subText ? 170 : 140;
       const ctx = canvas.getContext('2d');
 
       ctx.fillStyle = bgColor;
       ctx.beginPath();
-      ctx.roundRect(16, 18, 992, canvas.height - 36, 48);
+      ctx.roundRect(8, 9, 496, canvas.height - 18, 24);
       ctx.fill();
 
-      ctx.lineWidth = 14;
+      ctx.lineWidth = 7;
       ctx.strokeStyle = borderColor;
       ctx.stroke();
 
@@ -1426,14 +1426,14 @@
       ctx.textBaseline = 'middle';
 
       if (subText) {
-        ctx.font = '800 84px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText(text, 512, 118);
+        ctx.font = '800 42px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(text, 256, 59);
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = '700 54px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText(subText, 512, 224);
+        ctx.font = '700 27px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(subText, 256, 112);
       } else {
-        ctx.font = '800 92px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText(text, 512, canvas.height / 2 + 4);
+        ctx.font = '800 46px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(text, 256, canvas.height / 2 + 2);
       }
 
       const tex = new THREE.CanvasTexture(canvas);
@@ -1476,16 +1476,24 @@
       scene3d.fog = new THREE.FogExp2(0x0f172a, 0.045);
 
       camera3d = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera3d.position.set(0, 3.85, 6.85);
-      camera3d.lookAt(0, 1.15, -0.45);
+      updateLabCameraView();
 
-      renderer3d = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      const isLowEndDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+        window.innerWidth < 768;
+
+      renderer3d = new THREE.WebGLRenderer({
+        antialias: !isLowEndDevice,
+        powerPreference: 'default'
+      });
+      renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEndDevice ? 1.25 : 1.75));
       renderer3d.setSize(container.clientWidth, container.clientHeight);
-      renderer3d.shadowMap.enabled = true;
-      renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer3d.shadowMap.enabled = !isLowEndDevice;
+      if (!isLowEndDevice) {
+        renderer3d.shadowMap.type = THREE.BasicShadowMap;
+      }
       renderer3d.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer3d.toneMappingExposure = 1.15;
+      renderer3d.toneMappingExposure = 1.12;
       container.innerHTML = '';
       container.appendChild(renderer3d.domElement);
 
@@ -1521,14 +1529,12 @@
       bench.receiveShadow = true;
       scene3d.add(bench);
 
-      const clearGlassMat = new THREE.MeshPhysicalMaterial({
+      const clearGlassMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         transparent: true,
         opacity: 0.28,
-        roughness: 0.08,
+        roughness: 0.12,
         metalness: 0.05,
-        reflectivity: 0.9,
-        clearcoat: 1.0,
         side: THREE.DoubleSide
       });
 
@@ -1537,7 +1543,7 @@
         new THREE.CylinderGeometry(0.32, 0.38, 0.08, 24),
         new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.3 })
       );
-      pipStand.position.set(2.35, 0.04, 0.65);
+      pipStand.position.set(2.15, 0.04, 0.65);
       scene3d.add(pipStand);
 
       pipetteGroup3d = new THREE.Group();
@@ -1588,7 +1594,7 @@
         baseY: 1.05,
         label: 'Micropipette (2 ml)'
       };
-      pipetteGroup3d.position.set(2.35, 1.05, 0.65);
+      pipetteGroup3d.position.set(2.15, 1.05, 0.65);
       registerClickable3D(pipetteGroup3d);
       scene3d.add(pipetteGroup3d);
 
@@ -1597,14 +1603,14 @@
       const beakerWall = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.5, 1.25, 32, 1, true), clearGlassMat);
       const beakerRim = new THREE.Mesh(
         new THREE.TorusGeometry(0.54, 0.022, 12, 32),
-        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })
+        new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })
       );
       beakerRim.rotation.x = Math.PI / 2;
       beakerRim.position.y = 0.625;
 
       beakerLiquidMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.49, 0.48, 0.78, 32),
-        new THREE.MeshPhysicalMaterial({ color: 0x991b1b, transparent: true, opacity: 0.86, roughness: 0.15 })
+        new THREE.MeshStandardMaterial({ color: 0x991b1b, transparent: true, opacity: 0.86, roughness: 0.15 })
       );
       beakerLiquidMesh.position.y = -0.2;
 
@@ -1620,7 +1626,7 @@
       beakerTag.position.set(0, -0.72, 0.48);
 
       beakerGroup3d.add(beakerWall, beakerRim, beakerLiquidMesh, beakerFoamMesh, beakerTag);
-      beakerGroup3d.position.set(-2.75, 0.68, 0.65);
+      beakerGroup3d.position.set(-2.35, 0.68, 0.65);
       beakerGroup3d.userData = { type: 'beaker', label: 'Urine Sample Beaker' };
       registerClickable3D(beakerGroup3d);
       scene3d.add(beakerGroup3d);
@@ -1916,11 +1922,32 @@
       pointer3d.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     }
 
+    function updateLabCameraView() {
+      const container = document.getElementById('lab3dCanvas');
+      if (!camera3d || !container || container.clientWidth === 0 || container.clientHeight === 0) return;
+
+      const aspect = container.clientWidth / container.clientHeight;
+      camera3d.aspect = aspect;
+
+      if (aspect < 0.85) {
+        camera3d.fov = 56;
+        camera3d.position.set(0, 4.45, 10.8);
+      } else if (aspect < 1.3) {
+        camera3d.fov = 50;
+        camera3d.position.set(0, 4.15, 8.6);
+      } else {
+        camera3d.fov = 46;
+        camera3d.position.set(0, 3.85, 6.85);
+      }
+
+      camera3d.lookAt(0, 1.15, -0.45);
+      camera3d.updateProjectionMatrix();
+    }
+
     function onResize3D() {
       const container = document.getElementById('lab3dCanvas');
-      if (!renderer3d || !container || container.clientWidth === 0) return;
-      camera3d.aspect = container.clientWidth / container.clientHeight;
-      camera3d.updateProjectionMatrix();
+      if (!renderer3d || !container || container.clientWidth === 0 || container.clientHeight === 0) return;
+      updateLabCameraView();
       renderer3d.setSize(container.clientWidth, container.clientHeight);
     }
 
@@ -2117,8 +2144,17 @@
       }
     }
 
+    let lastHeatStatusText = '';
+    let lastHeatBadgeText = '';
+
     function animate3D() {
       requestAnimationFrame(animate3D);
+
+      const benchEl = document.getElementById('labToolBench');
+      if (!benchEl || benchEl.classList.contains('hidden') || !renderer3d || !scene3d || !camera3d) {
+        return;
+      }
+
       const now = Date.now() * 0.018;
 
       if (flameOuter3d && flameInner3d) {
@@ -2148,10 +2184,17 @@
 
           const heatProgress = (p - 0.22) / 0.58;
           const currentFireSec = Math.min(fireRequiredSec, heatProgress * fireRequiredSec);
-          document.getElementById('benchObservation').textContent =
-            `On fire: ${currentFireSec.toFixed(1)}s / ${fireRequiredSec.toFixed(1)}s — observing gradual reaction...`;
-          const badge = document.getElementById('benchResultBadge');
-          badge.textContent = `Fire ${currentFireSec.toFixed(1)}s / 2.0s`;
+          const secLabel = currentFireSec.toFixed(1);
+          const nextObs = `On fire: ${secLabel}s / ${fireRequiredSec.toFixed(1)}s — observing gradual reaction...`;
+          if (nextObs !== lastHeatStatusText) {
+            lastHeatStatusText = nextObs;
+            document.getElementById('benchObservation').textContent = nextObs;
+          }
+          const nextBadge = `Fire ${secLabel}s / 2.0s`;
+          if (nextBadge !== lastHeatBadgeText) {
+            lastHeatBadgeText = nextBadge;
+            document.getElementById('benchResultBadge').textContent = nextBadge;
+          }
 
           liqMesh.material.color.lerpColors(heatingAnim.startColor, heatingAnim.targetColor, heatProgress);
 
