@@ -108,7 +108,38 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
-  </style>
+  .biolab-stroke {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: drawBioLab 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.biolab-fill {
+  opacity: 0;
+  animation: fillBioLab 1.1s ease-out 1.35s forwards;
+}
+.biolab-ornament {
+  opacity: 0;
+  transform-origin: center;
+  animation: popBioOrnament 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.biolab-float {
+  animation: gentleBioFloat 4.5s ease-in-out infinite 2.4s;
+}
+@keyframes drawBioLab {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fillBioLab {
+  to { opacity: 1; }
+}
+@keyframes popBioOrnament {
+  from { opacity: 0; transform: scale(0.4) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes gentleBioFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+</style>
 </head>
 <body class="bg-eyecare-lightBg text-slate-800 dark:bg-eyecare-darkBg dark:text-slate-200 transition-colors duration-200 antialiased min-h-screen flex flex-col">
 
@@ -171,9 +202,27 @@
         </svg>
       </div>
 
-      <h1 class="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight bg-gradient-to-r from-clinical-500 via-teal-400 to-indigo-500 dark:from-clinical-300 dark:via-sky-300 dark:to-indigo-400 bg-clip-text text-transparent animate-shimmer-title drop-shadow-sm">
-        BioLab
-      </h1>
+      <div id="biolab-logo-wrapper" onclick="replayBioLabAnimation()" title="Click to replay animation" class="cursor-pointer group inline-flex flex-col items-center biolab-float select-none">
+  <svg id="biolab-svg" class="w-72 sm:w-96 md:w-[440px] h-28 sm:h-36 overflow-visible drop-shadow-xl" viewBox="0 0 440 160" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bioGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#2dd4bf" />
+        <stop offset="55%" stop-color="#38bdf8" />
+        <stop offset="100%" stop-color="#60a5fa" />
+      </linearGradient>
+    </defs>
+
+    <path class="biolab-stroke" style="animation-duration: 2.5s;" d="M 55 82 Q 25 82 38 56 Q 50 32 95 32 L 345 32 Q 390 32 402 56 Q 415 82 385 82 Q 415 82 402 108 Q 390 132 345 132 L 95 132 Q 50 132 38 108 Q 25 82 55 82 Z" fill="none" stroke="url(#bioGrad)" stroke-width="1.3" stroke-opacity="0.3" />
+
+    <text x="220" y="102" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="82" font-weight="900" letter-spacing="-1" fill="none" stroke="url(#bioGrad)" stroke-width="2.2" class="biolab-stroke">BioLab</text>
+    <text x="220" y="102" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="82" font-weight="900" letter-spacing="-1" fill="url(#bioGrad)" class="biolab-fill">BioLab</text>
+
+    <path class="biolab-ornament" style="animation-delay: 1.5s;" d="M 145 24 Q 165 15 185 24" fill="none" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round" />
+    <circle class="biolab-ornament" style="animation-delay: 1.7s;" cx="220" cy="19" r="3.5" fill="#7dd3fc" />
+    <path class="biolab-ornament" style="animation-delay: 1.6s;" d="M 255 24 Q 275 15 295 24" fill="none" stroke="#93c5fd" stroke-width="2.6" stroke-linecap="round" />
+    <path class="biolab-stroke" style="animation-delay: 0.5s; animation-duration: 2s;" d="M 115 126 Q 220 144 325 126" fill="none" stroke="url(#bioGrad)" stroke-width="2.8" stroke-linecap="round" />
+  </svg>
+</div>
     </div>
 
     <!-- 2x2 Grid: Top Row = Theoretical Explanations + Quizzes | Bottom Row = Practical Experiments + Virtual Lab -->
@@ -1013,31 +1062,10 @@
       <!-- 3D CANVAS VIEWPORT + LABSTER HUD OVERLAY -->
       <div id="lab3dWrapper" class="relative w-full h-[560px] sm:h-[620px] rounded-3xl overflow-hidden border-2 border-slate-400 dark:border-slate-700 shadow-2xl bg-[#10161d] select-none">
         <!-- Three.js 3D Scene Container -->
-        <div id="lab3dCanvas" class="w-full h-full cursor-pointer"></div>
+        <div id="lab3dCanvas" style="touch-action: none;" class="w-full h-full cursor-pointer"></div>
 
-        <!-- TOP-LEFT LABSTER HUD (DAY / TIME / PROGRESS / OBJECTIVE) -->
-        <div class="pointer-events-none absolute top-4 left-4 max-w-sm bg-slate-900/85 backdrop-blur-md border border-sky-400/40 rounded-2xl p-3.5 text-white shadow-xl space-y-1.5">
-          <div class="flex items-center justify-between text-[11px] font-mono text-sky-300 border-b border-slate-700 pb-1">
-            <span>DAY 1 • WET LAB</span>
-            <span id="hudProgressText" class="font-extrabold text-emerald-400">PROGRESS: 0%</span>
-          </div>
-          <p id="hudMissionText" class="text-xs sm:text-sm font-semibold text-slate-100 leading-snug">
-            Click the green <span class="text-emerald-300 font-bold">Gloves Box</span> on the right to wear protective gloves first.
-          </p>
-        </div>
-
-        <!-- TOP-RIGHT: SELECTED TUBE & HELD ITEM INDICATOR -->
-        <div class="pointer-events-none absolute top-4 right-4 flex flex-col items-end gap-2">
-          <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-slate-600 text-xs font-extrabold text-white shadow">
-            Active Tube: <span id="hudActiveTube" class="text-teal-300">Tube 1</span>
-          </div>
-          <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-slate-600 text-xs font-bold text-amber-300 shadow">
-            Hand: <span id="hudHandItem">Bare Hand</span>
-          </div>
-        </div>
-
-        <!-- HOVER TOOLTIP FOR 3D OBJECTS -->
-        <div id="hover3dLabel" class="hidden pointer-events-none fixed z-50 px-3 py-1 rounded-lg bg-slate-950/90 text-white text-xs font-extrabold border border-teal-400/60 shadow-lg"></div>
+        <!-- HOVER / DRAG TOOLTIP -->
+        <div id="hover3dLabel" class="hidden pointer-events-none fixed z-50 px-3 py-1 rounded-lg bg-slate-950/95 text-white text-xs font-extrabold border border-teal-400/60 shadow-lg"></div>
 
         <!-- BOTTOM-LEFT: LIVE TUBE RESULT CARD -->
         <div class="absolute bottom-4 left-4 max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 text-white shadow-xl space-y-1">
@@ -1051,22 +1079,21 @@
 
         <!-- BOTTOM-RIGHT: DIAGNOSIS SUBMISSION PANEL -->
         <div class="absolute bottom-4 right-4 w-72 sm:w-80 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 text-white shadow-xl space-y-2">
-          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">LabPad • Final Diagnosis</label>
-          <div class="flex gap-1.5">
-            <select id="simDiagnosisSelect" class="flex-1 p-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-white">
-              <option value="">-- Select Diagnosis --</option>
-              <option value="HEM_BIL">Hematuria & Biliuria (Sec. 10)</option>
-              <option value="DKA">Diabetes Mellitus (Gluc + Ket)</option>
-              <option value="NEPHROTIC">Proteinuria / Nephrotic</option>
-              <option value="OBST_JAUNDICE">Obstructive Jaundice (Biliuria)</option>
-              <option value="PURE_GLUC">Glucosuria (Reducing Sugar)</option>
-              <option value="NORMAL">Normal Urine Sample</option>
-            </select>
-            <button onclick="checkSimDiagnosis()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">Submit</button>
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">LabPad • Diagnosis</label>
+            <span id="diagModeHint" class="text-[10px] text-slate-400">Select finding(s)</span>
           </div>
+          <div id="diagPillsContainer" class="flex flex-wrap gap-1.5">
+            <button type="button" data-diag="glucose" onclick="toggleDiagOption('glucose')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition">Glucosuria</button>
+            <button type="button" data-diag="ketones" onclick="toggleDiagOption('ketones')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition">Ketonuria</button>
+            <button type="button" data-diag="protein" onclick="toggleDiagOption('protein')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition">Proteinuria</button>
+            <button type="button" data-diag="blood" onclick="toggleDiagOption('blood')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition">Hematuria</button>
+            <button type="button" data-diag="bile" onclick="toggleDiagOption('bile')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition">Biliuria</button>
+            <button type="button" data-diag="normal" onclick="toggleDiagOption('normal')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-emerald-400 transition">Normal</button>
+          </div>
+          <button onclick="checkSimDiagnosis()" class="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">Submit Diagnosis</button>
           <p id="simFeedback" class="text-[11px] font-bold hidden p-2 rounded-lg"></p>
         </div>
-      </div>
     </div>
   </section>
 
@@ -1234,34 +1261,52 @@
     calculateSG();
 
     // =========================================================================
-    // 5. 3D FIRST-PERSON LABSTER-STYLE WET-LAB ENGINE (THREE.JS)
+    // 5. 3D CLICK & SELECT REALISTIC WET-LAB ENGINE (THREE.JS)
     // =========================================================================
+    // 6 distinct single-condition cases (no combined cases inside 1 sample)
     const simCases = [
-      { id: 'HEM_BIL', title: 'Case #1: Hematuria & Biliuria (Sec. 10)', hex: 0x991b1b, liquidClass: 'bg-red-700', aspect: 'Turbid', odor: 'Uriniferous odor', hasFoam: true, pos: { glucose: false, ketones: false, protein: false, blood: true, bile: true } },
-      { id: 'DKA', title: 'Case #2: Uncontrolled Diabetes Mellitus', hex: 0xfef08a, liquidClass: 'bg-yellow-200', aspect: 'Clear', odor: 'Fruity / Acetone odor', hasFoam: false, pos: { glucose: true, ketones: true, protein: false, blood: false, bile: false } },
-      { id: 'NEPHROTIC', title: 'Case #3: Proteinuria / Nephrotic Syndrome', hex: 0xfcd34d, liquidClass: 'bg-amber-300', aspect: 'Turbid', odor: 'Putrid odor', hasFoam: true, pos: { glucose: false, ketones: false, protein: true, blood: false, bile: false } },
-      { id: 'OBST_JAUNDICE', title: 'Case #4: Obstructive Jaundice', hex: 0x65a30d, liquidClass: 'bg-lime-600', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: true, pos: { glucose: false, ketones: false, protein: false, blood: false, bile: true } },
-      { id: 'PURE_GLUC', title: 'Case #5: Alimentary / Renal Glucosuria', hex: 0xfef9c3, liquidClass: 'bg-yellow-100', aspect: 'Clear', odor: 'Ammoniacal odor', hasFoam: false, pos: { glucose: true, ketones: false, protein: false, blood: false, bile: false } },
-      { id: 'NORMAL', title: 'Case #6: Normal Healthy Urine', hex: 0xfde68a, liquidClass: 'bg-amber-200', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: false, ketones: false, protein: false, blood: false, bile: false } }
+      { id: 'HEM', title: 'Case #1: Hematuria', hex: 0xf8fafc, liquidClass: 'bg-slate-100', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: false, ketones: false, protein: false, blood: true, bile: false } },
+      { id: 'BIL', title: 'Case #2: Biliuria', hex: 0xf8fafc, liquidClass: 'bg-slate-100', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: false, ketones: false, protein: false, blood: false, bile: true } },
+      { id: 'GLUC', title: 'Case #3: Glucosuria', hex: 0xf8fafc, liquidClass: 'bg-slate-100', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: true, ketones: false, protein: false, blood: false, bile: false } },
+      { id: 'KET', title: 'Case #4: Ketonuria', hex: 0xf8fafc, liquidClass: 'bg-slate-100', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: false, ketones: true, protein: false, blood: false, bile: false } },
+      { id: 'PROT', title: 'Case #5: Proteinuria', hex: 0xf8fafc, liquidClass: 'bg-slate-100', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: false, ketones: false, protein: true, blood: false, bile: false } },
+      { id: 'NORMAL', title: 'Case #6: Normal Urine', hex: 0xf8fafc, liquidClass: 'bg-slate-100', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: false, ketones: false, protein: false, blood: false, bile: false } }
     ];
+
+    const reagentNamesMap = {
+      nh4so4: '(NH₄)₂SO₄',
+      nitroprusside: 'Nitroprusside',
+      ammonia: 'Ammonia',
+      benedict: "Benedict's",
+      h2o2: 'H₂O₂',
+      benzidine: 'Benzidine',
+      sulfur: 'Sulfur Powder'
+    };
 
     let currentLabMode = null;
     let currentSimIdx = 0;
     let random2Pair = [0, 1];
     let activeTubeIdx = 0;
     let tubesState = [];
-    let glovesWorn = false;
-    let heldTool = 'none'; // 'none' | 'pipette_empty' | 'pipette_full'
-    let labProgress = 0;
+    let selectedTool = 'none';
+    let pipetteHasSample = false;
+    let heatingAnim = null; // Active heating animation state
 
     // Three.js Globals
-    let scene3d, camera3d, renderer3d, raycaster3d, mouse3d;
-    let interactables3d = [];
+    let scene3d, camera3d, renderer3d, raycaster3d, pointer3d;
+    let clickableMeshes3d = [];
+    let tubeGroups3d = [];
+    let tubeHomePositions3d = [];
     let tubeLiquidMeshes = [];
     let tubeRingMeshes = [];
     let tubePelletMeshes = [];
     let tubeHighlightRings = [];
-    let beakerLiquidMesh, beakerFoamMesh, handGroup3d, gloveMat3d, flameMesh3d;
+    let beakerGroup3d, beakerLiquidMesh, beakerFoamMesh;
+    let pipetteGroup3d, pipetteTipLiquidMesh, pipetteRing3d;
+    let burnerGroup3d, flameOuter3d, flameInner3d, burnerRing3d;
+    let bottleGroupsMap = {};
+    let bottleRingsMap = {};
+    let droplets3d = [];
     let lab3dInitialized = false;
 
     function createEmptyTubes() {
@@ -1271,10 +1316,9 @@
         reagents: [],
         heated: false,
         liquidHex: 0x000000,
-        fillRatio: 0,
         ringHex: null,
         pelletHex: null,
-        observation: 'Empty tube. Pick up Micropipette, draw from Beaker, and dispense into this tube.',
+        observation: 'Empty tube. Click Micropipette → Beaker (2 ml) → Tube.',
         badge: 'Empty',
         badgeType: 'neutral'
       }));
@@ -1333,12 +1377,14 @@
     }
 
     function backToLabModes() {
+      heatingAnim = null;
       document.getElementById('labToolBench').classList.add('hidden');
       document.getElementById('manualCaseMenu').classList.add('hidden');
       document.getElementById('labModeSelector').classList.remove('hidden');
     }
 
     function switchRandom2Slot(slot) {
+      if (heatingAnim) return;
       currentSimIdx = random2Pair[slot];
       document.getElementById('r2Slot0Btn').classList.toggle('pill-active', slot === 0);
       document.getElementById('r2Slot1Btn').classList.toggle('pill-active', slot === 1);
@@ -1347,6 +1393,7 @@
     }
 
     function rerollCurrentLabMode() {
+      if (heatingAnim) return;
       if (currentLabMode === 'random1') {
         currentSimIdx = (currentSimIdx + 1 + Math.floor(Math.random() * (simCases.length - 1))) % simCases.length;
         document.getElementById('simCaseBadge').textContent = 'Random Unknown Sample';
@@ -1356,250 +1403,515 @@
       }
     }
 
-    // -------------------------------------------------------------------------
-    // BUILD 3D LABSTER BENCH SCENE (THREE.JS)
-    // -------------------------------------------------------------------------
+    // Ultra-crisp High-DPI Label Texture (1024x280 with Anisotropic Filtering)
+    function make3DLabelSprite(text, bgColor = '#090d16', textColor = '#ffffff', borderColor = '#38bdf8', subText = '') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = subText ? 340 : 280;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.roundRect(16, 18, 992, canvas.height - 36, 48);
+      ctx.fill();
+
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (subText) {
+        ctx.font = '800 84px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(text, 512, 118);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 54px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(subText, 512, 224);
+      } else {
+        ctx.font = '800 92px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(text, 512, canvas.height / 2 + 4);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      if (renderer3d) tex.anisotropy = renderer3d.capabilities.getMaxAnisotropy();
+      tex.needsUpdate = true;
+
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(1.18, subText ? 0.40 : 0.30, 1);
+      return sprite;
+    }
+
+    function makeLabBenchTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      for (let i = 0; i <= 512; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 4);
+      return tex;
+    }
+
     function init3DLabScene() {
       const container = document.getElementById('lab3dCanvas');
       scene3d = new THREE.Scene();
-      scene3d.background = new THREE.Color(0x1b2430);
-      scene3d.fog = new THREE.Fog(0x1b2430, 8, 22);
+      scene3d.background = new THREE.Color(0x0f172a);
+      scene3d.fog = new THREE.FogExp2(0x0f172a, 0.045);
 
-      camera3d = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera3d.position.set(0, 3.6, 5.4);
-      camera3d.lookAt(0, 1.0, -0.4);
+      camera3d = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera3d.position.set(0, 3.65, 5.75);
+      camera3d.lookAt(0, 1.15, -0.55);
 
-      renderer3d = new THREE.WebGLRenderer({ antialias: true });
+      renderer3d = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer3d.setSize(container.clientWidth, container.clientHeight);
       renderer3d.shadowMap.enabled = true;
+      renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer3d.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer3d.toneMappingExposure = 1.15;
       container.innerHTML = '';
       container.appendChild(renderer3d.domElement);
 
       raycaster3d = new THREE.Raycaster();
-      mouse3d = new THREE.Vector2();
+      pointer3d = new THREE.Vector2();
 
-      // Lighting
-      const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.95);
+      const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.85);
       scene3d.add(hemi);
-      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-      dirLight.position.set(4, 8, 5);
-      dirLight.castShadow = true;
-      scene3d.add(dirLight);
 
-      // Lab Room Wall & Bench Table
+      const mainLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      mainLight.position.set(3.5, 8.5, 5.5);
+      mainLight.castShadow = true;
+      mainLight.shadow.mapSize.width = 1024;
+      mainLight.shadow.mapSize.height = 1024;
+      scene3d.add(mainLight);
+
+      const rimLight = new THREE.PointLight(0x38bdf8, 0.7, 14);
+      rimLight.position.set(-4, 4, -2);
+      scene3d.add(rimLight);
+
       const wall = new THREE.Mesh(
-        new THREE.PlaneGeometry(24, 12),
-        new THREE.MeshStandardMaterial({ color: 0x263241, roughness: 0.8 })
+        new THREE.PlaneGeometry(26, 14),
+        new THREE.MeshStandardMaterial({ color: 0x162032, roughness: 0.75 })
       );
-      wall.position.set(0, 4, -4);
+      wall.position.set(0, 4.5, -4.2);
       scene3d.add(wall);
 
       const bench = new THREE.Mesh(
-        new THREE.BoxGeometry(14, 0.4, 6),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.15 })
+        new THREE.BoxGeometry(15, 0.45, 6.5),
+        new THREE.MeshStandardMaterial({ map: makeLabBenchTexture(), roughness: 0.28, metalness: 0.12 })
       );
-      bench.position.set(0, -0.2, 0);
+      bench.position.set(0, -0.225, 0);
       bench.receiveShadow = true;
       scene3d.add(bench);
 
-      // Wall Pipette Rack (Center Back like Labster image)
-      const wallBoard = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.08), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
-      wallBoard.position.set(0, 2.5, -3.9);
-      scene3d.add(wallBoard);
+      const clearGlassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.08,
+        metalness: 0.05,
+        reflectivity: 0.9,
+        clearcoat: 1.0,
+        side: THREE.DoubleSide
+      });
 
-      const pipetteGroup = new THREE.Group();
-      const pipBody = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 1.1, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-      const pipPlunger = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
-      pipPlunger.position.y = 0.62;
-      const pipTip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.45, 16), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 }));
-      pipTip.rotation.x = Math.PI;
-      pipTip.position.y = -0.75;
-      pipetteGroup.add(pipBody, pipPlunger, pipTip);
-      pipetteGroup.position.set(0, 2.4, -3.75);
-      registerInteractable(pipetteGroup, 'pick_pipette', 'Micropipette (Click to Equip)');
-      scene3d.add(pipetteGroup);
+      // 1. MICROPIPETTE (2 ML)
+      const pipStand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.38, 0.08, 24),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.3 })
+      );
+      pipStand.position.set(2.85, 0.04, 0.65);
+      scene3d.add(pipStand);
 
-      // Green Gloves Box on Right (like Labster image)
-      const glovesBox = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.38, 0.75),
-        new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 })
+      pipetteGroup3d = new THREE.Group();
+      const pipHandle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.085, 0.065, 0.85, 20),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
       );
-      glovesBox.position.set(3.2, 0.19, 1.5);
-      const gloveStickOut = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 0.04, 0.45),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+      const pipGrip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.092, 0.092, 0.32, 20),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
       );
-      gloveStickOut.position.set(3.2, 0.4, 1.5);
-      registerInteractable(glovesBox, 'wear_gloves', 'Protective Gloves Box (Click to Wear)');
-      scene3d.add(glovesBox, gloveStickOut);
+      pipGrip.position.y = 0.12;
+      const pipPlunger = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      );
+      pipPlunger.position.y = 0.5;
+      const pipTipCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.055, 0.52, 20),
+        clearGlassMat
+      );
+      pipTipCone.rotation.x = Math.PI;
+      pipTipCone.position.y = -0.68;
 
-      // Biohazard Red Bin on Back Right
-      const bioBin = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, 1.15, 0.85),
-        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+      pipetteTipLiquidMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(0.042, 0.36, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0x222222 })
       );
-      bioBin.position.set(3.1, 0.58, -1.6);
-      registerInteractable(bioBin, 'empty_tube', 'Biohazard Waste Bin (Click to Empty Active Tube)');
-      scene3d.add(bioBin);
+      pipetteTipLiquidMesh.rotation.x = Math.PI;
+      pipetteTipLiquidMesh.position.y = -0.74;
+      pipetteTipLiquidMesh.visible = false;
 
-      // Urine Sample Beaker on Left
-      const beakerGroup = new THREE.Group();
-      const beakerGlass = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.48, 0.45, 1.15, 24, 1, true),
-        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, roughness: 0.1, side: THREE.DoubleSide })
+      pipetteRing3d = new THREE.Mesh(
+        new THREE.TorusGeometry(0.36, 0.03, 12, 28),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
       );
+      pipetteRing3d.rotation.x = Math.PI / 2;
+      pipetteRing3d.position.y = -0.96;
+      pipetteRing3d.visible = false;
+
+      const pipTag = make3DLabelSprite('Micropipette (2 ml)', '#0369a1', '#ffffff', '#7dd3fc');
+      pipTag.scale.set(1.08, 0.26, 1);
+      pipTag.position.set(0, -1.04, 0.28);
+
+      pipetteGroup3d.add(pipHandle, pipGrip, pipPlunger, pipTipCone, pipetteTipLiquidMesh, pipetteRing3d, pipTag);
+      pipetteGroup3d.userData = {
+        type: 'pipette',
+        baseY: 1.05,
+        label: 'Micropipette (2 ml)'
+      };
+      pipetteGroup3d.position.set(2.85, 1.05, 0.65);
+      registerClickable3D(pipetteGroup3d);
+      scene3d.add(pipetteGroup3d);
+
+      // 2. URINE SAMPLE BEAKER
+      beakerGroup3d = new THREE.Group();
+      const beakerWall = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.5, 1.25, 32, 1, true), clearGlassMat);
+      const beakerRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.54, 0.022, 12, 32),
+        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })
+      );
+      beakerRim.rotation.x = Math.PI / 2;
+      beakerRim.position.y = 0.625;
+
       beakerLiquidMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.44, 0.43, 0.72, 24),
-        new THREE.MeshStandardMaterial({ color: 0x991b1b, transparent: true, opacity: 0.88 })
+        new THREE.CylinderGeometry(0.49, 0.48, 0.78, 32),
+        new THREE.MeshPhysicalMaterial({ color: 0x991b1b, transparent: true, opacity: 0.86, roughness: 0.15 })
       );
-      beakerLiquidMesh.position.y = -0.18;
+      beakerLiquidMesh.position.y = -0.2;
+
       beakerFoamMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.44, 0.44, 0.08, 24),
-        new THREE.MeshStandardMaterial({ color: 0xffffff })
+        new THREE.CylinderGeometry(0.495, 0.495, 0.08, 32),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
       );
-      beakerFoamMesh.position.y = 0.21;
+      beakerFoamMesh.position.y = 0.22;
       beakerFoamMesh.visible = false;
-      beakerGroup.add(beakerGlass, beakerLiquidMesh, beakerFoamMesh);
-      beakerGroup.position.set(-2.7, 0.58, 0.7);
-      registerInteractable(beakerGroup, 'beaker', 'Urine Sample Beaker (Draw with Pipette / Click to Shake)');
-      scene3d.add(beakerGroup);
 
-      // Bunsen Burner on Left-Back
-      const burnerGroup = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.15, 20), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.75, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 }));
-      pipe.position.y = 0.4;
-      flameMesh3d = new THREE.Mesh(
-        new THREE.ConeGeometry(0.12, 0.42, 16),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+      const beakerTag = make3DLabelSprite('Urine Sample', '#090d16', '#fde047', '#facc15');
+      beakerTag.scale.set(1.06, 0.27, 1);
+      beakerTag.position.set(0, -0.72, 0.48);
+
+      beakerGroup3d.add(beakerWall, beakerRim, beakerLiquidMesh, beakerFoamMesh, beakerTag);
+      beakerGroup3d.position.set(-2.75, 0.68, 0.65);
+      beakerGroup3d.userData = { type: 'beaker', label: 'Urine Sample Beaker' };
+      registerClickable3D(beakerGroup3d);
+      scene3d.add(beakerGroup3d);
+
+      // 3. BUNSEN BURNER (CLICK AFTER SELECTING A TUBE TO HEAT ON FIRE)
+      burnerGroup3d = new THREE.Group();
+      const bBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.44, 0.14, 24),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.3 })
       );
-      flameMesh3d.position.y = 0.98;
-      burnerGroup.add(base, pipe, flameMesh3d);
-      burnerGroup.position.set(-2.8, 0.08, -1.3);
-      registerInteractable(burnerGroup, 'bunsen', 'Bunsen Burner (Click to Heat Active Tube)');
-      scene3d.add(burnerGroup);
+      const bChimney = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.085, 0.72, 20),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.2 })
+      );
+      bChimney.position.y = 0.4;
 
-      // Center Rack with 5 Test Tubes
-      const rackBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.7), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-      rackBase.position.set(0, 0.07, 0.5);
-      scene3d.add(rackBase);
+      flameOuter3d = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 0.52, 20),
+        new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.7 })
+      );
+      flameOuter3d.position.y = 1.02;
 
+      flameInner3d = new THREE.Mesh(
+        new THREE.ConeGeometry(0.07, 0.28, 16),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.95 })
+      );
+      flameInner3d.position.y = 0.92;
+
+      burnerRing3d = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.03, 12, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf97316 })
+      );
+      burnerRing3d.rotation.x = Math.PI / 2;
+      burnerRing3d.position.y = -0.05;
+      burnerRing3d.visible = false;
+
+      const burnerTag = make3DLabelSprite('Bunsen Burner', '#7c2d12', '#ffffff', '#fb923c');
+      burnerTag.scale.set(1.04, 0.26, 1);
+      burnerTag.position.set(0, -0.18, 0.42);
+
+      burnerGroup3d.add(bBase, bChimney, flameOuter3d, flameInner3d, burnerRing3d, burnerTag);
+      burnerGroup3d.userData = {
+        type: 'bunsen',
+        baseY: 0.14,
+        label: 'Bunsen Burner (Click to Heat Selected Tube)'
+      };
+      burnerGroup3d.position.set(-2.75, 0.14, -1.25);
+      registerClickable3D(burnerGroup3d);
+      scene3d.add(burnerGroup3d);
+
+      // 4. DISCARD BIN
+      const bioGroup = new THREE.Group();
+      const bioBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.82, 0.88, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 })
+      );
+      const bioLid = new THREE.Mesh(
+        new THREE.BoxGeometry(0.88, 0.11, 0.78),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+      );
+      bioLid.position.y = 0.48;
+      const bioTag = make3DLabelSprite('Discard', '#991b1b', '#ffffff', '#fca5a5');
+      bioTag.scale.set(0.82, 0.23, 1);
+      bioTag.position.set(0, -0.5, 0.42);
+      bioGroup.add(bioBody, bioLid, bioTag);
+      bioGroup.position.set(2.9, 0.52, -1.35);
+      bioGroup.userData = { type: 'empty_tube', label: 'Discard Selected Tube' };
+      registerClickable3D(bioGroup);
+      scene3d.add(bioGroup);
+
+      // 5. METALLIC RACK WITH 5 GLASS TEST TUBES (COMPLETELY EMPTY INITIALLY)
+      const rackBottom = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 0.12, 0.75),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.3 })
+      );
+      rackBottom.position.set(0, 0.06, 0.6);
+      const rackTop = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 0.06, 0.75),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.55, roughness: 0.25 })
+      );
+      rackTop.position.set(0, 0.85, 0.6);
+      scene3d.add(rackBottom, rackTop);
+
+      tubeGroups3d = [];
+      tubeHomePositions3d = [];
       tubeLiquidMeshes = [];
       tubeRingMeshes = [];
       tubePelletMeshes = [];
       tubeHighlightRings = [];
 
       for (let i = 0; i < 5; i++) {
-        const xPos = (i - 2) * 0.65;
+        const xPos = (i - 2) * 0.72;
+        const homeVec = new THREE.Vector3(xPos, 0.76, 0.6);
         const tGroup = new THREE.Group();
-        const glass = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.15, 0.15, 1.25, 20, 1, true),
-          new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+
+        const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.32, 24, 1, true), clearGlassMat);
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.16, 0.015, 10, 24),
+          new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
         );
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.66;
+
         const liq = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.135, 0.135, 0.75, 20),
-          new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88 })
+          new THREE.CylinderGeometry(0.145, 0.145, 0.78, 24),
+          new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85, roughness: 0.15 })
         );
-        liq.position.y = -0.24;
+        liq.position.y = -0.25;
         liq.visible = false;
 
         const ring = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.138, 0.138, 0.08, 20),
+          new THREE.CylinderGeometry(0.148, 0.148, 0.085, 24),
           new THREE.MeshStandardMaterial({ color: 0x7e22ce })
         );
-        ring.position.y = 0.12;
+        ring.position.y = 0.13;
         ring.visible = false;
 
         const pellet = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.13, 0.12, 0.1, 20),
+          new THREE.CylinderGeometry(0.14, 0.13, 0.11, 24),
           new THREE.MeshStandardMaterial({ color: 0xfacc15 })
         );
-        pellet.position.y = -0.56;
+        pellet.position.y = -0.58;
         pellet.visible = false;
 
         const selRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.21, 0.025, 12, 24),
+          new THREE.TorusGeometry(0.23, 0.025, 12, 28),
           new THREE.MeshBasicMaterial({ color: 0x14b8a6 })
         );
         selRing.rotation.x = Math.PI / 2;
-        selRing.position.y = -0.52;
+        selRing.position.y = -0.56;
 
-        tGroup.add(glass, liq, ring, pellet, selRing);
-        tGroup.position.set(xPos, 0.72, 0.5);
-        registerInteractable(tGroup, `tube_${i}`, `Test Tube #${i + 1} (Click to Select / Dispense)`);
+        const numTag = make3DLabelSprite(`Tube ${i + 1}`, '#090d16', '#5eead4', '#14b8a6');
+        numTag.scale.set(0.64, 0.18, 1);
+        numTag.position.set(0, -0.78, 0.25);
+
+        tGroup.add(glass, rim, liq, ring, pellet, selRing, numTag);
+        tGroup.position.copy(homeVec);
+        tGroup.userData = { type: 'tube', tubeIndex: i, label: `Tube ${i + 1}` };
+        registerClickable3D(tGroup);
         scene3d.add(tGroup);
 
+        tubeGroups3d.push(tGroup);
+        tubeHomePositions3d.push(homeVec);
         tubeLiquidMeshes.push(liq);
         tubeRingMeshes.push(ring);
         tubePelletMeshes.push(pellet);
         tubeHighlightRings.push(selRing);
       }
 
-      // Upper Shelf with 9 Reagent Bottles
-      const shelfMesh = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.12, 0.75), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-      shelfMesh.position.set(0, 1.9, -2.5);
-      scene3d.add(shelfMesh);
+      // 6. TWO WOODEN SHELVES (AQUEOUS BOTTLES + TRANSPARENT SOLID SALT CUPS)
+      const shelfMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.45 });
+      const topShelf = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.1, 0.75), shelfMat);
+      topShelf.position.set(0, 2.95, -2.55);
+      const midShelf = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.1, 0.75), shelfMat);
+      midShelf.position.set(0, 1.72, -2.25);
+      scene3d.add(topShelf, midShelf);
 
       const bottleSpecs = [
-        { key: 'benedict', name: "Benedict's Reagent", color: 0x0284c7 },
-        { key: 'nh4so4', name: '(NH₄)₂SO₄ Crystals', color: 0xf8fafc },
-        { key: 'nitroprusside', name: 'Na Nitroprusside', color: 0x92400e },
-        { key: 'ammonia', name: 'Ammonia (NH₃)', color: 0x67e8f9 },
-        { key: 'acetic', name: 'Acetic Acid', color: 0xd9f99d },
-        { key: 'ssa', name: 'Sulphosalicylic Acid', color: 0xa5b4fc },
-        { key: 'hno3', name: 'Nitric Acid (HNO₃)', color: 0xfde047 },
-        { key: 'benzidine_h2o2', name: 'Benzidine + H₂O₂', color: 0xf43f5e },
-        { key: 'sulfur', name: 'Sulfur Powder', color: 0xfacc15 }
+        { key: 'nh4so4', name: '(NH₄)₂SO₄', amount: 'Saturation salt', color: 0xf8fafc, isSolid: true, row: 0, col: 0 },
+        { key: 'nitroprusside', name: 'Nitroprusside', amount: '2–3 drops', color: 0x78350f, isSolid: false, row: 0, col: 1 },
+        { key: 'ammonia', name: 'Ammonia', amount: 'On tube wall', color: 0xe0f2fe, isSolid: false, row: 0, col: 2 },
+        { key: 'benedict', name: "Benedict's", amount: '2–3 ml', color: 0x0284c7, isSolid: false, row: 0, col: 3 },
+        { key: 'h2o2', name: 'H₂O₂', amount: '1 ml', color: 0xbae6fd, isSolid: false, row: 1, col: 0.5 },
+        { key: 'benzidine', name: 'Benzidine', amount: 'Few drops', color: 0xf43f5e, isSolid: false, row: 1, col: 1.5 },
+        { key: 'sulfur', name: 'Sulfur Powder', amount: 'Sprinkle', color: 0xeab308, isSolid: true, row: 1, col: 2.5 }
       ];
 
-      bottleSpecs.forEach((b, idx) => {
-        const bx = (idx - 4) * 0.76;
+      bottleGroupsMap = {};
+      bottleRingsMap = {};
+
+      bottleSpecs.forEach(b => {
+        const bx = (b.col - 1.5) * 1.32;
+        const by = b.row === 0 ? 3.30 : 2.07;
+        const bz = b.row === 0 ? -2.55 : -2.25;
+
         const bGroup = new THREE.Group();
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.18, 0.18, 0.55, 16),
-          new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.25 })
+
+        if (b.isSolid) {
+          // Small transparent open glass cup showing solid salt/powder granules inside
+          const cupWall = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.22, 0.18, 0.34, 24, 1, true),
+            clearGlassMat
+          );
+          cupWall.position.y = -0.09;
+
+          const cupBottom = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.18, 0.03, 24),
+            clearGlassMat
+          );
+          cupBottom.position.y = -0.25;
+
+          const cupRim = new THREE.Mesh(
+            new THREE.TorusGeometry(0.22, 0.015, 10, 24),
+            new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 })
+          );
+          cupRim.rotation.x = Math.PI / 2;
+          cupRim.position.y = 0.08;
+
+          // Granular solid mound inside the transparent cup
+          const powderBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.19, 0.17, 0.14, 20),
+            new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.95, metalness: 0.0 })
+          );
+          powderBase.position.y = -0.17;
+
+          const powderCone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.18, 0.14, 20),
+            new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.95, metalness: 0.0 })
+          );
+          powderCone.position.y = -0.04;
+
+          bGroup.add(cupWall, cupBottom, cupRim, powderBase, powderCone);
+
+          // Tiny visible salt crystals on top of the mound
+          for (let g = 0; g < 10; g++) {
+            const grain = new THREE.Mesh(
+              new THREE.DodecahedronGeometry(0.024, 0),
+              new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.9 })
+            );
+            const ang = (g / 10) * Math.PI * 2;
+            const rad = (g % 2 === 0 ? 0.07 : 0.12);
+            grain.position.set(Math.cos(ang) * rad, -0.05 + (g % 3) * 0.02, Math.sin(ang) * rad);
+            bGroup.add(grain);
+          }
+        } else {
+          // Standard aqueous reagent bottle
+          const body = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.18, 0.52, 20),
+            new THREE.MeshPhysicalMaterial({ color: b.color, roughness: 0.2, clearcoat: 0.6 })
+          );
+          const neck = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.12, 0.11, 16),
+            new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.25 })
+          );
+          neck.position.y = 0.31;
+          const cap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.085, 0.085, 0.11, 16),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a })
+          );
+          cap.position.y = 0.40;
+          bGroup.add(body, neck, cap);
+        }
+
+        const selRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.25, 0.025, 12, 24),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
         );
-        const cap = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.09, 0.09, 0.14, 16),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b })
-        );
-        cap.position.y = 0.34;
-        bGroup.add(body, cap);
-        bGroup.position.set(bx, 2.24, -2.5);
-        registerInteractable(bGroup, `reagent_${b.key}`, `${b.name} (Click to Add to Active Tube)`);
+        selRing.rotation.x = Math.PI / 2;
+        selRing.position.y = -0.26;
+        selRing.visible = false;
+
+        const subLabel = b.key === 'nh4so4' ? 'Ammonium Sulphate' : '';
+        const labelSprite = make3DLabelSprite(b.name, '#090d16', '#ffffff', b.isSolid ? '#facc15' : '#38bdf8', subLabel);
+        labelSprite.scale.set(1.22, subLabel ? 0.42 : 0.31, 1);
+        labelSprite.position.set(0, subLabel ? -0.52 : -0.45, 0.34);
+
+        bGroup.add(selRing, labelSprite);
+        bGroup.userData = {
+          type: 'reagent',
+          reagentKey: b.key,
+          amount: b.amount,
+          baseY: by,
+          label: `${b.name} (${b.amount})`
+        };
+        bGroup.position.set(bx, by, bz);
+        registerClickable3D(bGroup);
         scene3d.add(bGroup);
+
+        bottleGroupsMap[b.key] = bGroup;
+        bottleRingsMap[b.key] = selRing;
       });
 
-      // First-Person Hand Model (Follows Mouse like Labster!)
-      handGroup3d = new THREE.Group();
-      gloveMat3d = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5 }); // Bare skin initially
-      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.42), gloveMat3d);
-      handGroup3d.add(palm);
-      for (let f = -1.5; f <= 1.5; f += 1) {
-        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.28, 10), gloveMat3d);
-        finger.rotation.x = Math.PI / 2.3;
-        finger.position.set(f * 0.075, 0.02, -0.3);
-        handGroup3d.add(finger);
-      }
-      handGroup3d.position.set(1.2, 1.3, 3.2);
-      scene3d.add(handGroup3d);
-
-      // Events
       const dom = renderer3d.domElement;
-      dom.addEventListener('mousemove', onMouseMove3D);
-      dom.addEventListener('click', onClick3D);
+      dom.addEventListener('pointerdown', onPointerClick3D);
+      dom.addEventListener('pointermove', onPointerHover3D);
       window.addEventListener('resize', onResize3D);
 
       animate3D();
     }
 
-    function registerInteractable(obj3d, action, label) {
-      obj3d.traverse(child => {
+    function registerClickable3D(groupObj) {
+      groupObj.traverse(child => {
         if (child.isMesh) {
-          child.userData = { action, label };
-          interactables3d.push(child);
+          child.userData.clickGroup = groupObj;
+          clickableMeshes3d.push(child);
         }
       });
+    }
+
+    function updatePointerCoords(e) {
+      const rect = renderer3d.domElement.getBoundingClientRect();
+      pointer3d.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer3d.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     }
 
     function onResize3D() {
@@ -1610,21 +1922,30 @@
       renderer3d.setSize(container.clientWidth, container.clientHeight);
     }
 
-    function onMouseMove3D(e) {
-      const rect = renderer3d.domElement.getBoundingClientRect();
-      mouse3d.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      mouse3d.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    function setSelectedTool(toolId) {
+      selectedTool = (selectedTool === toolId) ? 'none' : toolId;
 
-      if (handGroup3d) {
-        handGroup3d.position.x = mouse3d.x * 2.2 + 0.6;
-        handGroup3d.position.y = Math.max(0.4, mouse3d.y * 1.4 + 1.4);
-      }
+      if (pipetteRing3d) pipetteRing3d.visible = (selectedTool === 'pipette');
+      if (pipetteGroup3d) pipetteGroup3d.position.y = pipetteGroup3d.userData.baseY + (selectedTool === 'pipette' ? 0.18 : 0);
 
-      raycaster3d.setFromCamera(mouse3d, camera3d);
-      const hits = raycaster3d.intersectObjects(interactables3d);
+      if (burnerRing3d) burnerRing3d.visible = (selectedTool === 'bunsen');
+      if (burnerGroup3d) burnerGroup3d.position.y = burnerGroup3d.userData.baseY + (selectedTool === 'bunsen' ? 0.14 : 0);
+
+      Object.keys(bottleRingsMap).forEach(k => {
+        const isSel = selectedTool === `reagent:${k}`;
+        bottleRingsMap[k].visible = isSel;
+        bottleGroupsMap[k].position.y = bottleGroupsMap[k].userData.baseY + (isSel ? 0.16 : 0);
+      });
+    }
+
+    function onPointerHover3D(e) {
+      if (e.pointerType !== 'mouse') return;
+      updatePointerCoords(e);
+      raycaster3d.setFromCamera(pointer3d, camera3d);
       const tooltip = document.getElementById('hover3dLabel');
-      if (hits.length > 0) {
-        tooltip.textContent = hits[0].object.userData.label;
+      const hits = raycaster3d.intersectObjects(clickableMeshes3d);
+      if (hits.length > 0 && hits[0].object.userData.clickGroup) {
+        tooltip.textContent = hits[0].object.userData.clickGroup.userData.label;
         tooltip.style.left = `${e.clientX + 14}px`;
         tooltip.style.top = `${e.clientY - 12}px`;
         tooltip.classList.remove('hidden');
@@ -1633,98 +1954,263 @@
       }
     }
 
-    function onClick3D() {
-      raycaster3d.setFromCamera(mouse3d, camera3d);
-      const hits = raycaster3d.intersectObjects(interactables3d);
-      if (hits.length === 0) return;
+    // Start Smooth Animated Heating of Selected Tube Over Bunsen Burner Flame
+    function startTubeHeatingAnimation(idx) {
+      const t = tubesState[idx];
+      if (!t.hasUrine) {
+        document.getElementById('benchObservation').textContent = `Tube ${idx + 1} is empty — add 2 ml urine first.`;
+        return;
+      }
+      if (heatingAnim) return;
 
-      const action = hits[0].object.userData.action;
+      const c = simCases[currentSimIdx];
+      const startColor = new THREE.Color(t.liquidHex);
+      let targetColor = startColor.clone();
+      let willFormFoam = false;
+      let willFormPellet = false;
 
-      if (action === 'wear_gloves') {
-        glovesWorn = true;
-        gloveMat3d.color.setHex(0x38bdf8); // Blue Nitrile Lab Gloves!
-        labProgress = Math.max(labProgress, 20);
-        updateHUD('Gloves equipped! Now click the Micropipette on the back wall rack.');
+      if (t.reagents.includes('benedict') && c.pos.glucose) {
+        targetColor = new THREE.Color(0xb91c1c); // Gradual Blue -> Green -> Orange -> Brick Red
+        willFormPellet = true;
+      } else if (t.reagents.length === 0 && c.pos.protein) {
+        willFormFoam = true; // Gradual white coagulum/foam on top
+      }
+
+      if (willFormFoam) {
+        tubeRingMeshes[idx].visible = true;
+        tubeRingMeshes[idx].material.color.setHex(0xffffff);
+        tubeRingMeshes[idx].scale.set(1, 0.05, 1);
+      }
+      if (willFormPellet) {
+        tubePelletMeshes[idx].visible = true;
+        tubePelletMeshes[idx].material.color.setHex(0xf97316);
+        tubePelletMeshes[idx].scale.set(1, 0.05, 1);
+      }
+
+      // Burner flame position where tube will be held
+      const firePos = new THREE.Vector3(
+        burnerGroup3d.position.x + 0.15,
+        burnerGroup3d.position.y + 1.48,
+        burnerGroup3d.position.z + 0.25
+      );
+
+      heatingAnim = {
+        tubeIndex: idx,
+        startTime: performance.now(),
+        duration: 2600, // 2.6 seconds total (move -> heat & gradual color change -> return)
+        homePos: tubeHomePositions3d[idx].clone(),
+        firePos,
+        startColor,
+        targetColor,
+        willFormFoam,
+        willFormPellet
+      };
+
+      document.getElementById('benchObservation').textContent = `Heating Tube ${idx + 1} over Bunsen Burner flame...`;
+      const badge = document.getElementById('benchResultBadge');
+      badge.textContent = 'Heating...';
+      badge.className = 'px-2 py-0.5 rounded text-[11px] font-extrabold bg-orange-500 text-white';
+    }
+
+    function onPointerClick3D(e) {
+      if (heatingAnim) return; // Wait until heating finishes
+      updatePointerCoords(e);
+      raycaster3d.setFromCamera(pointer3d, camera3d);
+      const hits = raycaster3d.intersectObjects(clickableMeshes3d);
+      if (hits.length === 0 || !hits[0].object.userData.clickGroup) return;
+
+      const grp = hits[0].object.userData.clickGroup;
+      const type = grp.userData.type;
+
+      // 1. Micropipette
+      if (type === 'pipette') {
+        setSelectedTool('pipette');
+        document.getElementById('benchObservation').textContent =
+          selectedTool === 'pipette'
+            ? (pipetteHasSample ? 'Pipette selected (2 ml urine loaded). Click a Tube to dispense.' : 'Pipette selected. Click Urine Sample Beaker to draw 2 ml.')
+            : 'Pipette deselected.';
         return;
       }
 
-      if (!glovesWorn) {
-        updateHUD('Safety Rule: Wear protective gloves from the green Gloves Box first!');
+      // 2. Reagent Bottle
+      if (type === 'reagent') {
+        const rKey = grp.userData.reagentKey;
+        const amt = grp.userData.amount;
+        setSelectedTool(`reagent:${rKey}`);
+        document.getElementById('benchObservation').textContent =
+          selectedTool === `reagent:${rKey}`
+            ? `${reagentNamesMap[rKey]} (${amt}) selected. Click a Tube to add.`
+            : `${reagentNamesMap[rKey]} deselected.`;
         return;
       }
 
-      if (action === 'pick_pipette') {
-        heldTool = 'pipette_empty';
-        labProgress = Math.max(labProgress, 35);
-        updateHUD('Micropipette equipped! Click the Urine Sample Beaker on the left to draw sample.');
-      } else if (action === 'beaker') {
-        if (heldTool === 'pipette_empty' || heldTool === 'pipette_full') {
-          heldTool = 'pipette_full';
-          labProgress = Math.max(labProgress, 50);
-          updateHUD('Urine drawn into pipette! Click any Test Tube (1–5) to dispense.');
+      // 3. Bunsen Burner: Select Tube first, then click Fire (Bunsen Burner) to heat it!
+      if (type === 'bunsen') {
+        setSelectedTool('none');
+        startTubeHeatingAnimation(activeTubeIdx);
+        return;
+      }
+
+      // 4. Urine Sample Beaker
+      if (type === 'beaker') {
+        const c = simCases[currentSimIdx];
+        if (selectedTool === 'pipette') {
+          pipetteHasSample = true;
+          pipetteTipLiquidMesh.visible = true;
+          pipetteTipLiquidMesh.material.color.setHex(c.hex);
+          document.getElementById('benchObservation').textContent = '2 ml urine drawn into Micropipette. Click a Tube to dispense.';
         } else {
-          // Shake beaker to inspect foam
-          const c = simCases[currentSimIdx];
-          beakerFoamMesh.visible = c.hasFoam;
-          document.getElementById('benchObservation').textContent = `Beaker shaken (${c.odor}). Equip Micropipette to transfer urine.`;
+          beakerFoamMesh.visible = false;
+          document.getElementById('benchObservation').textContent = 'Urine Sample (Select Micropipette first to draw 2 ml).';
         }
-      } else if (action.startsWith('tube_')) {
-        const idx = parseInt(action.split('_')[1], 10);
+        return;
+      }
+
+      // 5. Test Tube (Selects Tube, or dispenses Pipette / Reagent into it)
+      if (type === 'tube') {
+        const idx = grp.userData.tubeIndex;
         activeTubeIdx = idx;
-        if (heldTool === 'pipette_full') {
-          tubesState[idx].hasUrine = true;
-          tubesState[idx].liquidHex = simCases[currentSimIdx].hex;
-          heldTool = 'pipette_empty';
-          labProgress = Math.max(labProgress, 65);
-          evaluateTubeReaction(tubesState[idx]);
-          updateHUD('Urine dispensed! Click any Reagent bottle on the shelf or Bunsen Burner.');
-        } else {
-          updateHUD(`Selected Tube ${idx + 1}. Click any Reagent bottle on the shelf to test.`);
+        const t = tubesState[idx];
+
+        if (selectedTool === 'pipette') {
+          if (pipetteHasSample) {
+            t.hasUrine = true;
+            t.liquidHex = simCases[currentSimIdx].hex;
+            pipetteHasSample = false;
+            pipetteTipLiquidMesh.visible = false;
+            spawnDroplets(tubeGroups3d[idx].position.x, simCases[currentSimIdx].hex);
+            evaluateTubeReaction(t);
+            setSelectedTool('none');
+          } else {
+            document.getElementById('benchObservation').textContent = 'Pipette is empty — click Urine Sample Beaker first to draw 2 ml.';
+          }
+        } else if (selectedTool.startsWith('reagent:')) {
+          const rKey = selectedTool.split(':')[1];
+          if (!t.reagents.includes(rKey)) t.reagents.push(rKey);
+          spawnDroplets(tubeGroups3d[idx].position.x, 0x38bdf8);
+          evaluateTubeReaction(t);
+          setSelectedTool('none');
         }
+
         sync3DTubes();
-      } else if (action.startsWith('reagent_')) {
-        const key = action.replace('reagent_', '');
-        const t = tubesState[activeTubeIdx];
-        if (!t.reagents.includes(key)) t.reagents.push(key);
-        labProgress = Math.max(labProgress, 85);
-        evaluateTubeReaction(t);
-        sync3DTubes();
-      } else if (action === 'bunsen') {
-        const t = tubesState[activeTubeIdx];
-        t.heated = true;
-        labProgress = Math.max(labProgress, 90);
-        evaluateTubeReaction(t);
-        sync3DTubes();
-      } else if (action === 'empty_tube') {
+        return;
+      }
+
+      // 6. Discard Bin
+      if (type === 'empty_tube') {
         tubesState[activeTubeIdx] = createEmptyTubes()[activeTubeIdx];
         sync3DTubes();
       }
     }
 
+    function spawnDroplets(xPos, hexColor) {
+      for (let d = 0; d < 4; d++) {
+        const drop = new THREE.Mesh(
+          new THREE.SphereGeometry(0.032, 10, 10),
+          new THREE.MeshBasicMaterial({ color: hexColor })
+        );
+        drop.position.set(xPos + (Math.random() - 0.5) * 0.06, 1.45 + d * 0.14, 0.6);
+        scene3d.add(drop);
+        droplets3d.push(drop);
+      }
+    }
+
     function animate3D() {
       requestAnimationFrame(animate3D);
-      if (flameMesh3d) {
-        flameMesh3d.scale.y = 0.9 + Math.sin(Date.now() * 0.02) * 0.15;
+      const now = Date.now() * 0.018;
+
+      if (flameOuter3d && flameInner3d) {
+        const boost = heatingAnim ? 1.25 : 1.0;
+        flameOuter3d.scale.set((1 + Math.sin(now) * 0.08) * boost, (0.92 + Math.cos(now * 1.3) * 0.14) * boost, boost);
+        flameInner3d.scale.set(boost, (0.95 + Math.sin(now * 1.7) * 0.12) * boost, boost);
       }
+
+      // Smooth Tube Heating Animation (Move to Fire -> 2.0s Fire Timer & Gradual Color/Foam Change -> Return to Rack)
+      if (heatingAnim) {
+        const elapsed = performance.now() - heatingAnim.startTime;
+        const p = Math.min(1, elapsed / heatingAnim.duration);
+        const tMesh = tubeGroups3d[heatingAnim.tubeIndex];
+        const liqMesh = tubeLiquidMeshes[heatingAnim.tubeIndex];
+        const fireRequiredSec = 2.0;
+
+        if (p < 0.22) {
+          const k = p / 0.22;
+          const ease = k * (2 - k);
+          tMesh.position.lerpVectors(heatingAnim.homePos, heatingAnim.firePos, ease);
+          tMesh.rotation.z = -0.35 * ease;
+          document.getElementById('benchObservation').textContent = `Moving Tube ${heatingAnim.tubeIndex + 1} to fire (Required: ${fireRequiredSec.toFixed(1)}s)...`;
+        } else if (p < 0.80) {
+          tMesh.position.copy(heatingAnim.firePos);
+          tMesh.position.x += Math.sin(elapsed * 0.04) * 0.012;
+          tMesh.rotation.z = -0.35;
+
+          const heatProgress = (p - 0.22) / 0.58;
+          const currentFireSec = Math.min(fireRequiredSec, heatProgress * fireRequiredSec);
+          document.getElementById('benchObservation').textContent =
+            `On fire: ${currentFireSec.toFixed(1)}s / ${fireRequiredSec.toFixed(1)}s — observing gradual reaction...`;
+          const badge = document.getElementById('benchResultBadge');
+          badge.textContent = `Fire ${currentFireSec.toFixed(1)}s / 2.0s`;
+
+          liqMesh.material.color.lerpColors(heatingAnim.startColor, heatingAnim.targetColor, heatProgress);
+
+          if (heatingAnim.willFormFoam) {
+            tubeRingMeshes[heatingAnim.tubeIndex].visible = true;
+            tubeRingMeshes[heatingAnim.tubeIndex].scale.set(1, Math.max(0.05, heatProgress), 1);
+          }
+          if (heatingAnim.willFormPellet) {
+            tubePelletMeshes[heatingAnim.tubeIndex].visible = true;
+            tubePelletMeshes[heatingAnim.tubeIndex].scale.set(1, Math.max(0.05, heatProgress), 1);
+          }
+        } else if (p < 1.0) {
+          const k = (p - 0.80) / 0.20;
+          const ease = k * (2 - k);
+          tMesh.position.lerpVectors(heatingAnim.firePos, heatingAnim.homePos, ease);
+          tMesh.rotation.z = -0.35 * (1 - ease);
+          document.getElementById('benchObservation').textContent = `Fire time complete (2.0s) — returning Tube ${heatingAnim.tubeIndex + 1} to rack...`;
+        } else {
+          tMesh.position.copy(heatingAnim.homePos);
+          tMesh.rotation.set(0, 0, 0);
+          tubeRingMeshes[heatingAnim.tubeIndex].scale.set(1, 1, 1);
+          tubePelletMeshes[heatingAnim.tubeIndex].scale.set(1, 1, 1);
+
+          const finishedIdx = heatingAnim.tubeIndex;
+          heatingAnim = null;
+          tubesState[finishedIdx].heated = true;
+          evaluateTubeReaction(tubesState[finishedIdx]);
+          sync3DTubes();
+        }
+      }
+
+      for (let i = droplets3d.length - 1; i >= 0; i--) {
+        droplets3d[i].position.y -= 0.045;
+        if (droplets3d[i].position.y < 0.65) {
+          scene3d.remove(droplets3d[i]);
+          droplets3d.splice(i, 1);
+        }
+      }
+
       if (renderer3d && scene3d && camera3d) {
         renderer3d.render(scene3d, camera3d);
       }
     }
 
-    function updateHUD(msg) {
-      document.getElementById('hudMissionText').textContent = msg;
-      document.getElementById('hudProgressText').textContent = `PROGRESS: ${labProgress}%`;
-      const handLabels = { none: glovesWorn ? 'Gloved Hand' : 'Bare Hand', pipette_empty: 'Micropipette (Empty)', pipette_full: 'Micropipette (Filled)' };
-      document.getElementById('hudHandItem').textContent = handLabels[heldTool];
-    }
-
     function resetWorkbenchTubes() {
+      heatingAnim = null;
       tubesState = createEmptyTubes();
       activeTubeIdx = 0;
-      heldTool = 'none';
+      pipetteHasSample = false;
+      setSelectedTool('none');
+      if (tubeGroups3d.length === 5) {
+        tubeGroups3d.forEach((tg, i) => {
+          tg.position.copy(tubeHomePositions3d[i]);
+          tg.rotation.set(0, 0, 0);
+          tubeRingMeshes[i].scale.set(1, 1, 1);
+          tubePelletMeshes[i].scale.set(1, 1, 1);
+        });
+      }
+      if (pipetteTipLiquidMesh) pipetteTipLiquidMesh.visible = false;
       if (beakerLiquidMesh) beakerLiquidMesh.material.color.setHex(simCases[currentSimIdx].hex);
       if (beakerFoamMesh) beakerFoamMesh.visible = false;
-      updateHUD(glovesWorn ? 'Pick up the Micropipette to draw urine from the Beaker.' : 'Click the green Gloves Box on the right to wear protective gloves first.');
       sync3DTubes();
     }
 
@@ -1735,124 +2221,106 @@
       t.pelletHex = null;
 
       if (!t.hasUrine) {
-        t.observation = 'Empty tube. Equip Micropipette, draw from Beaker, then click this tube.';
+        t.observation = 'Empty tube. Click Micropipette → Beaker (2 ml) → Tube.';
         t.badge = 'Empty';
         t.badgeType = 'neutral';
         return;
       }
 
-      if (r.includes('benedict')) {
-        if (!t.heated) {
-          t.liquidHex = 0x0284c7;
-          t.observation = 'Benedict\'s added. Click the Bunsen Burner on the left to heat!';
-          t.badge = 'Needs Heat';
-          t.badgeType = 'warn';
-        } else if (c.pos.glucose) {
-          t.liquidHex = 0xb91c1c;
-          t.pelletHex = 0xf97316;
-          t.observation = 'Brick-red precipitate formed upon heating! (+ve Reducing Sugar)';
-          t.badge = '+ve Glucose';
-          t.badgeType = 'pos';
-        } else {
-          t.liquidHex = 0x0284c7;
-          t.observation = 'Remained clear blue after heating. (-ve Reducing Sugar)';
-          t.badge = '-ve Glucose';
-          t.badgeType = 'neg';
-        }
-        return;
-      }
-
+      // 1. ROTHERA'S TEST
       if (r.includes('nh4so4') || r.includes('nitroprusside') || r.includes('ammonia')) {
         const hasAll3 = r.includes('nh4so4') && r.includes('nitroprusside') && r.includes('ammonia');
         if (!hasAll3) {
-          t.observation = 'Rothera\'s Test: Add (NH₄)₂SO₄ + Na Nitroprusside + Ammonia.';
+          t.observation = 'Rothera’s: Add (NH₄)₂SO₄ (saturate) + 2–3 drops Nitroprusside + Ammonia on wall.';
           t.badge = 'Incomplete';
           t.badgeType = 'warn';
         } else if (c.pos.ketones) {
           t.ringHex = 0x7e22ce;
-          t.observation = 'Purple/violet ring formed at the junction! (+ve Ketones)';
-          t.badge = '+ve Ketones';
+          t.observation = 'Violet ring formed (+ve Ketonuria).';
+          t.badge = '+ve Ketonuria';
           t.badgeType = 'pos';
         } else {
-          t.observation = 'No purple ring formed. (-ve Ketones)';
-          t.badge = '-ve Ketones';
+          t.observation = 'No violet ring (-ve Ketonuria).';
+          t.badge = '-ve Ketonuria';
           t.badgeType = 'neg';
         }
         return;
       }
 
-      if (r.includes('hno3')) {
-        if (c.pos.protein) {
-          t.ringHex = 0xffffff;
-          t.observation = 'White ring formed at Nitric acid junction! (+ve Albumin)';
-          t.badge = '+ve Albumin';
+      // 2. BENEDICT'S TEST
+      if (r.includes('benedict')) {
+        if (!t.heated) {
+          t.liquidHex = 0x0284c7;
+          t.observation = "2–3 ml Benedict's added — keep Tube selected & click Bunsen Burner to heat.";
+          t.badge = 'Click Fire';
+          t.badgeType = 'warn';
+        } else if (c.pos.glucose) {
+          t.liquidHex = 0xb91c1c;
+          t.pelletHex = 0xf97316;
+          t.observation = 'Orange/Red ppt (+ve Glucosuria).';
+          t.badge = '+ve Glucosuria';
           t.badgeType = 'pos';
         } else {
-          t.observation = 'No white ring at junction. (-ve Albumin)';
-          t.badge = '-ve Albumin';
+          t.liquidHex = 0x0284c7;
+          t.observation = 'Remained blue (-ve Glucosuria).';
+          t.badge = '-ve Glucosuria';
           t.badgeType = 'neg';
         }
         return;
       }
 
-      if (r.includes('ssa')) {
-        if (c.pos.protein) {
-          t.liquidHex = 0xf1f5f9;
-          t.observation = 'Dense white turbidity formed! (+ve Albumin)';
-          t.badge = '+ve Albumin';
-          t.badgeType = 'pos';
-        } else {
-          t.observation = 'Solution remained clear. (-ve Albumin)';
-          t.badge = '-ve Albumin';
-          t.badgeType = 'neg';
-        }
-        return;
-      }
-
-      if (r.includes('benzidine_h2o2')) {
-        if (c.pos.blood) {
+      // 3. BENZIDINE TEST
+      if (r.includes('h2o2') || r.includes('benzidine')) {
+        const hasBoth = r.includes('h2o2') && r.includes('benzidine');
+        if (!hasBoth) {
+          t.observation = 'Benzidine test: Needs 1 ml H₂O₂ + few drops Benzidine.';
+          t.badge = 'Add 2nd';
+          t.badgeType = 'warn';
+        } else if (c.pos.blood) {
           t.liquidHex = 0x1e3a8a;
-          t.observation = 'Deep Blue color developed! (+ve Blood / Hematuria)';
-          t.badge = '+ve Blood';
+          t.observation = 'Whole tube turned Blue (+ve Hematuria).';
+          t.badge = '+ve Hematuria';
           t.badgeType = 'pos';
         } else {
-          t.observation = 'No blue color developed. (-ve Blood)';
-          t.badge = '-ve Blood';
+          t.observation = 'No blue color (-ve Hematuria).';
+          t.badge = '-ve Hematuria';
           t.badgeType = 'neg';
         }
         return;
       }
 
+      // 4. HAY'S SULFUR TEST
       if (r.includes('sulfur')) {
         if (c.pos.bile) {
           t.pelletHex = 0xfacc15;
-          t.observation = 'Sulfur powder sank to the bottom! (+ve Bile Salts / Biliuria)';
-          t.badge = '+ve Bile';
+          t.observation = 'Sulfur powder sank to bottom (+ve Biliuria).';
+          t.badge = '+ve Biliuria';
           t.badgeType = 'pos';
         } else {
           t.ringHex = 0xfacc15;
-          t.observation = 'Sulfur powder remained floating on top. (-ve Bile Salts)';
-          t.badge = '-ve Bile';
+          t.observation = 'Sulfur powder stayed on surface (-ve Biliuria).';
+          t.badge = '-ve Biliuria';
           t.badgeType = 'neg';
         }
         return;
       }
 
+      // 5. HEAT COAGULATION
       if (t.heated) {
         if (c.pos.protein) {
           t.ringHex = 0xffffff;
-          t.observation = r.includes('acetic') ? 'White coagulum persisted after Acetic Acid! (+ve Protein)' : 'White coagulum formed on boiling! Add Acetic Acid to confirm.';
-          t.badge = r.includes('acetic') ? '+ve Protein' : 'Add Acetic';
-          t.badgeType = r.includes('acetic') ? 'pos' : 'warn';
+          t.observation = 'White foam/coagulum on top (+ve Proteinuria).';
+          t.badge = '+ve Proteinuria';
+          t.badgeType = 'pos';
         } else {
-          t.observation = 'No white coagulum formed on boiling. (-ve Protein)';
-          t.badge = '-ve Protein';
+          t.observation = 'No white coagulum/foam (-ve Proteinuria).';
+          t.badge = '-ve Proteinuria';
           t.badgeType = 'neg';
         }
         return;
       }
 
-      t.observation = 'Urine in tube. Click any Reagent bottle on the upper shelf or Bunsen Burner.';
+      t.observation = '2 ml urine sample ready.';
       t.badge = 'Ready';
       t.badgeType = 'neutral';
     }
@@ -1862,20 +2330,25 @@
         tubesState.forEach((t, i) => {
           tubeHighlightRings[i].visible = (i === activeTubeIdx);
           tubeLiquidMeshes[i].visible = t.hasUrine;
-          if (t.hasUrine) tubeLiquidMeshes[i].material.color.setHex(t.liquidHex);
-          tubeRingMeshes[i].visible = !!t.ringHex;
+          if (t.hasUrine && (!heatingAnim || heatingAnim.tubeIndex !== i)) {
+            tubeLiquidMeshes[i].material.color.setHex(t.liquidHex);
+          }
+          const showRingNow = Boolean(t.ringHex) || Boolean(heatingAnim && heatingAnim.tubeIndex === i && heatingAnim.willFormFoam);
+          tubeRingMeshes[i].visible = showRingNow;
           if (t.ringHex) tubeRingMeshes[i].material.color.setHex(t.ringHex);
-          tubePelletMeshes[i].visible = !!t.pelletHex;
+
+          const showPelletNow = Boolean(t.pelletHex) || Boolean(heatingAnim && heatingAnim.tubeIndex === i && heatingAnim.willFormPellet);
+          tubePelletMeshes[i].visible = showPelletNow;
+          if (t.pelletHex) tubePelletMeshes[i].material.color.setHex(t.pelletHex);
           if (t.pelletHex) tubePelletMeshes[i].material.color.setHex(t.pelletHex);
         });
       }
 
       const activeT = tubesState[activeTubeIdx];
-      document.getElementById('hudActiveTube').textContent = `Tube ${activeTubeIdx + 1}`;
       document.getElementById('obsTubeTag').textContent = `Tube ${activeTubeIdx + 1}`;
       const contents = [];
-      if (activeT.hasUrine) contents.push('Urine');
-      activeT.reagents.forEach(k => contents.push(k));
+      if (activeT.hasUrine) contents.push('Urine (2 ml)');
+      activeT.reagents.forEach(k => contents.push(reagentNamesMap[k] || k));
       if (activeT.heated) contents.push('Heated');
       document.getElementById('obsContentsText').textContent = contents.length ? contents.join(' + ') : 'Empty';
       document.getElementById('benchObservation').textContent = activeT.observation;
@@ -1886,22 +2359,79 @@
       badge.className = `px-2 py-0.5 rounded text-[11px] font-extrabold ${styles[activeT.badgeType]}`;
     }
 
+    let selectedDiagnosesPerSlot = { 0: [], 1: [] };
+    let activeSlotNum = 0;
+
+    function renderDiagPills() {
+      const currentList = selectedDiagnosesPerSlot[activeSlotNum] || [];
+      document.querySelectorAll('.diag-pill').forEach(btn => {
+        const key = btn.dataset.diag;
+        const isSelected = currentList.includes(key);
+        if (isSelected) {
+          btn.className = key === 'normal'
+            ? 'diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow transition'
+            : 'diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 border border-indigo-400 text-white shadow transition';
+        } else {
+          btn.className = 'diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition';
+        }
+      });
+    }
+
+    function toggleDiagOption(key) {
+      let list = selectedDiagnosesPerSlot[activeSlotNum] || [];
+      if (key === 'normal') {
+        list = list.includes('normal') ? [] : ['normal'];
+      } else {
+        list = list.filter(item => item !== 'normal');
+        if (list.includes(key)) {
+          list = list.filter(item => item !== key);
+        } else {
+          list.push(key);
+        }
+      }
+      selectedDiagnosesPerSlot[activeSlotNum] = list;
+      document.getElementById('simFeedback').classList.add('hidden');
+      renderDiagPills();
+    }
+
+    const origResetWorkbench = resetWorkbenchTubes;
+    resetWorkbenchTubes = function () {
+      origResetWorkbench();
+      activeSlotNum = (currentLabMode === 'random2' && currentSimIdx === random2Pair[1]) ? 1 : 0;
+      selectedDiagnosesPerSlot[activeSlotNum] = [];
+      const fb = document.getElementById('simFeedback');
+      if (fb) fb.classList.add('hidden');
+      renderDiagPills();
+    };
+
     function checkSimDiagnosis() {
-      const val = document.getElementById('simDiagnosisSelect').value;
       const fb = document.getElementById('simFeedback');
       fb.classList.remove('hidden');
-      if (!val) {
-        fb.textContent = 'Select a diagnosis first.';
+      const chosen = selectedDiagnosesPerSlot[activeSlotNum] || [];
+
+      if (chosen.length === 0) {
+        fb.textContent = 'Select at least one condition first.';
         fb.className = 'text-[11px] font-bold p-2 rounded-lg bg-amber-500/20 text-amber-200';
         return;
       }
-      if (val === simCases[currentSimIdx].id) {
-        labProgress = 100;
-        updateHUD('Mission Complete! Diagnosis verified accurately.');
-        fb.textContent = 'Correct! Clinical diagnosis verified.';
+
+      const pos = simCases[currentSimIdx].pos;
+      const expected = Object.keys(pos).filter(k => pos[k]);
+      const isNormalSample = expected.length === 0;
+
+      const isCorrect = isNormalSample
+        ? (chosen.length === 1 && chosen[0] === 'normal')
+        : (chosen.length === expected.length && expected.every(k => chosen.includes(k)));
+
+      if (isCorrect) {
+        fb.textContent = currentLabMode === 'random2'
+          ? `Sample ${activeSlotNum + 1}: Correct Diagnosis!`
+          : 'Correct Diagnosis!';
         fb.className = 'text-[11px] font-bold p-2 rounded-lg bg-emerald-500/25 text-emerald-200';
       } else {
-        fb.textContent = 'Incorrect — test the urine sample in the 3D tubes first.';
+        fb.textContent = currentLabMode === 'random2'
+          ? `Sample ${activeSlotNum + 1}: Incorrect Diagnosis.`
+          : 'Incorrect Diagnosis.';
         fb.className = 'text-[11px] font-bold p-2 rounded-lg bg-rose-500/25 text-rose-200';
       }
     }
@@ -2060,5 +2590,13 @@
     renderQuiz();
     openPortal('menu');
   </script>
+<script>
+function replayBioLabAnimation() {
+  const wrapper = document.getElementById("biolab-logo-wrapper");
+  const svg = document.getElementById("biolab-svg");
+  if (!wrapper || !svg) return;
+  wrapper.replaceChild(svg.cloneNode(true), svg);
+}
+</script>
 </body>
 </html>
