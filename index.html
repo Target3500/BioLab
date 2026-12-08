@@ -1637,7 +1637,8 @@
       beakerTag.position.set(0, -0.72, 0.48);
 
       beakerGroup3d.add(beakerWall, beakerRim, beakerLiquidMesh, beakerFoamMesh, beakerTag);
-      beakerGroup3d.position.set(-2.35, 0.68, 0.65);
+      beakerGroup3d.scale.set(0.76, 0.76, 0.76);
+      beakerGroup3d.position.set(-2.95, 0.52, 0.95);
       beakerGroup3d.userData = { type: 'beaker', label: 'Urine Sample Beaker' };
       registerClickable3D(beakerGroup3d);
       scene3d.add(beakerGroup3d);
