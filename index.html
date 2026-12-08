@@ -1150,7 +1150,10 @@
         practical: 'Practical Experiments & Procedures (شرح التجارب العملي)',
         lab: 'Interactive Virtual Lab & SG Calculator (المختبر التفاعلي)'
       };
-      document.getElementById('headerSubtitle').textContent = subtitles[portalName] || subtitles.menu;
+      const subtitleEl = document.getElementById('headerSubtitle');
+      if (subtitleEl) {
+        subtitleEl.textContent = subtitles[portalName] || subtitles.menu;
+      }
 
       document.querySelectorAll('.top-portal-tab').forEach(btn => {
         btn.classList.toggle('pill-active', btn.dataset.portalBtn === portalName);
@@ -1382,6 +1385,9 @@
       }
       onResize3D();
       resetWorkbenchTubes();
+      if (!animFrameId3d && renderer3d && scene3d && camera3d) {
+        animate3D();
+      }
     }
 
     function backToLabModes() {
@@ -1414,16 +1420,16 @@
     // Ultra-crisp High-DPI Label Texture (1024x280 with Anisotropic Filtering)
     function make3DLabelSprite(text, bgColor = '#090d16', textColor = '#ffffff', borderColor = '#38bdf8', subText = '') {
       const canvas = document.createElement('canvas');
-      canvas.width = 1024;
-      canvas.height = subText ? 340 : 280;
+      canvas.width = 640;
+      canvas.height = subText ? 210 : 175;
       const ctx = canvas.getContext('2d');
 
       ctx.fillStyle = bgColor;
       ctx.beginPath();
-      ctx.roundRect(14, 16, 996, canvas.height - 32, 46);
+      ctx.roundRect(10, 10, 620, canvas.height - 20, 28);
       ctx.fill();
 
-      ctx.lineWidth = 16;
+      ctx.lineWidth = 10;
       ctx.strokeStyle = borderColor;
       ctx.stroke();
 
@@ -1432,14 +1438,14 @@
       ctx.textBaseline = 'middle';
 
       if (subText) {
-        ctx.font = '900 94px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText(text, 512, 118);
+        ctx.font = '900 58px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(text, 320, 72);
         ctx.fillStyle = '#e2e8f0';
-        ctx.font = '800 62px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText(subText, 512, 232);
+        ctx.font = '800 38px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(subText, 320, 145);
       } else {
-        ctx.font = '900 104px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText(text, 512, canvas.height / 2 + 4);
+        ctx.font = '900 64px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(text, 320, canvas.height / 2 + 2);
       }
 
       const tex = new THREE.CanvasTexture(canvas);
@@ -1478,25 +1484,25 @@
       const container = document.getElementById('lab3dCanvas');
       scene3d = new THREE.Scene();
       scene3d.background = new THREE.Color(0x0f172a);
-      scene3d.fog = new THREE.FogExp2(0x0f172a, 0.045);
+
+      const isLowEndDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 6) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+        window.innerWidth < 820;
+
+      if (!isLowEndDevice) {
+        scene3d.fog = new THREE.FogExp2(0x0f172a, 0.045);
+      }
 
       camera3d = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 100);
       updateLabCameraView();
 
-      const isLowEndDevice = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
-        (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
-        window.innerWidth < 768;
-
       renderer3d = new THREE.WebGLRenderer({
-        antialias: !isLowEndDevice,
+        antialias: false,
         powerPreference: 'default'
       });
-      renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEndDevice ? 1.5 : 1.75));
+      renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEndDevice ? 1.15 : 1.5));
       renderer3d.setSize(container.clientWidth, container.clientHeight);
-      renderer3d.shadowMap.enabled = !isLowEndDevice;
-      if (!isLowEndDevice) {
-        renderer3d.shadowMap.type = THREE.BasicShadowMap;
-      }
+      renderer3d.shadowMap.enabled = false;
       renderer3d.toneMapping = THREE.ACESFilmicToneMapping;
       renderer3d.toneMappingExposure = 1.12;
       container.innerHTML = '';
@@ -1730,7 +1736,7 @@
         const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.32, 24, 1, true), clearGlassMat);
         const rim = new THREE.Mesh(
           new THREE.TorusGeometry(0.16, 0.015, 10, 24),
-          new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
+          new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
         );
         rim.rotation.x = Math.PI / 2;
         rim.position.y = 0.66;
@@ -2189,13 +2195,15 @@
     let lastHeatStatusText = '';
     let lastHeatBadgeText = '';
 
-    function animate3D() {
-      requestAnimationFrame(animate3D);
+    let animFrameId3d = null;
 
+    function animate3D() {
       const benchEl = document.getElementById('labToolBench');
       if (!benchEl || benchEl.classList.contains('hidden') || !renderer3d || !scene3d || !camera3d) {
+        animFrameId3d = null;
         return;
       }
+      animFrameId3d = requestAnimationFrame(animate3D);
 
       const now = Date.now() * 0.018;
 
