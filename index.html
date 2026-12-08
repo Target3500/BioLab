@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioLab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            clinical: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              300: '#5eead4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+            eyecare: {
+              lightBg: '#e8edf2',
+              lightCard: '#f4f7fa',
+              lightBorder: '#cfd8e3',
+              darkBg: '#1e242b',
+              darkCard: '#262e38',
+              darkElevated: '#2e3844',
+              darkBorder: '#384452',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(3deg); }
+    }
+    @keyframes shimmerGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.65; }
+      70% { transform: scale(1.18); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .animate-float { animation: floatSlow 4.5s ease-in-out infinite; }
+    .animate-shimmer-title {
+      background-size: 220% 220%;
+      animation: shimmerGradient 6s ease infinite;
+    }
+    .animate-enter { animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .delay-1 { animation-delay: 0.08s; }
+    .delay-2 { animation-delay: 0.16s; }
+    .delay-3 { animation-delay: 0.24s; }
+    .delay-4 { animation-delay: 0.32s; }
+    .pulse-halo::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 1rem;
+      border: 2px solid rgba(20, 184, 166, 0.45);
+      animation: pulseRing 2.8s infinite;
+    }
+
+    .glass-tube {
+      background: linear-gradient(90deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.08) 35%, rgba(255,255,255,0.02) 70%, rgba(255,255,255,0.3) 100%);
+      box-shadow: inset 0 0 8px rgba(148, 163, 184, 0.35), 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+    .dark .glass-tube {
+      background: linear-gradient(90deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.04) 35%, rgba(255,255,255,0.01) 70%, rgba(255,255,255,0.12) 100%);
+      box-shadow: inset 0 0 8px rgba(148, 163, 184, 0.2), 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .pill-active {
+      background-color: #0d9488 !important;
+      color: #ffffff !important;
+      border-color: #0d9488 !important;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.28);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      #mainMenuView { display: none !important; }
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+  </style>
+</head>
+<body class="bg-eyecare-lightBg text-slate-800 dark:bg-eyecare-darkBg dark:text-slate-200 transition-colors duration-200 antialiased min-h-screen flex flex-col">
+
+  <!-- ======================================================================= -->
+  <!-- TOP NAVIGATION BAR (PERSISTENT ACROSS ALL VIEWS)                        -->
+  <!-- ======================================================================= -->
+  <header class="no-print sticky top-0 z-40 bg-eyecare-lightCard/95 dark:bg-eyecare-darkCard/95 backdrop-blur-md border-b border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Back to Main Menu Button (Shown whenever inside one of the 4 portals) -->
+        <button id="backToMenuBtn" onclick="openPortal('menu')" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-clinical-600 hover:bg-clinical-700 text-white text-xs font-bold shadow-sm transition shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Main Menu</span>
+        </button>
+
+        <div onclick="openPortal('menu')" class="cursor-pointer flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-clinical-600 to-teal-700 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+          </div>
+          <div class="truncate">
+  <span class="block text-sm sm:text-base font-black tracking-tight bg-gradient-to-r from-clinical-600 via-teal-500 to-indigo-500 dark:from-clinical-300 dark:via-teal-200 dark:to-indigo-300 bg-clip-text text-transparent animate-shimmer-title truncate">
+    BioLab
+  </span>
+</div>
+        </div>
+      </div>
+
+      <!-- Quick Portal Switcher Pills (Desktop when inside a portal) -->
+      <div id="topPortalPills" class="hidden xl:flex items-center gap-1.5 bg-eyecare-lightBg dark:bg-eyecare-darkBg p-1 rounded-xl border border-eyecare-lightBorder dark:border-eyecare-darkBorder text-xs">
+        <button onclick="openPortal('theory')" data-portal-btn="theory" class="top-portal-tab px-3 py-1.5 rounded-lg font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-eyecare-darkElevated transition">Theoritcal</button>
+        <button onclick="openPortal('quizzes')" data-portal-btn="quizzes" class="top-portal-tab px-3 py-1.5 rounded-lg font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-eyecare-darkElevated transition">Quizes</button>
+        <button onclick="openPortal('practical')" data-portal-btn="practical" class="top-portal-tab px-3 py-1.5 rounded-lg font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-eyecare-darkElevated transition">Practical</button>
+        <button onclick="openPortal('lab')" data-portal-btn="lab" class="top-portal-tab px-3 py-1.5 rounded-lg font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-eyecare-darkElevated transition">Lab</button>
+      </div>
+
+      <!-- Theme Toggle & Print -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="window.print()" id="printBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-200/80 dark:bg-eyecare-darkElevated text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition" title="Print Current Section">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span class="hidden md:inline">Print</span>
+        </button>
+
+        <button id="themeToggleBtn" class="p-2 rounded-xl bg-slate-200/80 dark:bg-eyecare-darkElevated text-slate-700 dark:text-amber-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition" title="Toggle Eye-Comfort Dark / Light Mode">
+          <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 0: ANIMATED MAIN MENU LANDING HUB (2x2 GRID)                       -->
+  <!-- ======================================================================= -->
+  <section id="mainMenuView" class="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <!-- Animated Hero Header -->
+    <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12 animate-enter flex flex-col items-center">
+      <div class="relative pulse-halo w-20 h-20 rounded-3xl bg-gradient-to-br from-clinical-500 via-teal-600 to-indigo-600 flex items-center justify-center text-white shadow-xl animate-float mb-5">
+        <svg class="w-11 h-11" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+        </svg>
+      </div>
+
+      <h1 class="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight bg-gradient-to-r from-clinical-500 via-teal-400 to-indigo-500 dark:from-clinical-300 dark:via-sky-300 dark:to-indigo-400 bg-clip-text text-transparent animate-shimmer-title drop-shadow-sm">
+        BioLab
+      </h1>
+    </div>
+
+    <!-- 2x2 Grid: Top Row = Theoretical Explanations + Quizzes | Bottom Row = Practical Experiments + Virtual Lab -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+
+      <!-- TOP-LEFT: THEORETICAL EXPLANATIONS -->
+      <button type="button" onclick="openPortal('theory')" class="animate-enter delay-1 group text-left rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-clinical-500 dark:hover:border-clinical-400 p-6 sm:p-7 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-clinical-100 dark:bg-clinical-900/60 text-clinical-700 dark:text-clinical-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </div>
+            <span dir="rtl" class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-teal-600 text-white dark:bg-teal-500/25 dark:text-teal-200 border border-teal-500/40">الشرح النظري</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-clinical-600 dark:group-hover:text-clinical-400 transition-colors">
+            Theoritcal
+          </h2>
+        </div>
+        <div class="mt-5 pt-4 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder flex items-center justify-between text-xs font-bold text-clinical-700 dark:text-clinical-400">
+          <span>Open Theoretical Modules</span>
+          <span class="group-hover:translate-x-1.5 transition-transform">→</span>
+        </div>
+      </button>
+
+      <!-- TOP-RIGHT: QUIZZES & SELF-ASSESSMENT -->
+      <button type="button" onclick="openPortal('quizzes')" class="animate-enter delay-2 group text-left rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-amber-500 dark:hover:border-amber-400 p-6 sm:p-7 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <span dir="rtl" class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-amber-500 text-slate-950 dark:bg-amber-400/25 dark:text-amber-200 border border-amber-400/40">الكويزات</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+            Quizes
+          </h2>
+        </div>
+        <div class="mt-5 pt-4 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-400">
+          <span>Start Quizzes & Case Tests</span>
+          <span class="group-hover:translate-x-1.5 transition-transform">→</span>
+        </div>
+      </button>
+
+      <!-- BOTTOM-LEFT: PRACTICAL EXPERIMENTS & LAB PROCEDURES -->
+      <button type="button" onclick="openPortal('practical')" class="animate-enter delay-3 group text-left rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-indigo-500 dark:hover:border-indigo-400 p-6 sm:p-7 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+            </div>
+            <span dir="rtl" class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-indigo-600 text-white dark:bg-indigo-400/25 dark:text-indigo-200 border border-indigo-400/40">الشرح العملي</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            Practical
+          </h2>
+        </div>
+        <div class="mt-5 pt-4 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder flex items-center justify-between text-xs font-bold text-indigo-700 dark:text-indigo-400">
+          <span>Open Practical Lab Manual</span>
+          <span class="group-hover:translate-x-1.5 transition-transform">→</span>
+        </div>
+      </button>
+
+      <!-- BOTTOM-RIGHT: INTERACTIVE VIRTUAL LAB & CALCULATOR -->
+      <button type="button" onclick="openPortal('lab')" class="animate-enter delay-4 group text-left rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-emerald-500 dark:hover:border-emerald-400 p-6 sm:p-7 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <span dir="rtl" class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white dark:bg-emerald-400/25 dark:text-emerald-200 border border-emerald-400/40">المختبر</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+            Lab
+          </h2>
+        </div>
+        <div class="mt-5 pt-4 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-400">
+          <span>Enter Virtual Laboratory</span>
+          <span class="group-hover:translate-x-1.5 transition-transform">→</span>
+        </div>
+      </button>
+
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PORTAL 1: THEORETICAL EXPLANATIONS (الشرح النظري)                       -->
+  <!-- ======================================================================= -->
+  <section id="theoryPortal" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- Portal Header & Search -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-eyecare-lightBorder dark:border-eyecare-darkBorder pb-4">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-clinical-700 dark:text-clinical-400">Portal 1 &bull; الشرح النظري</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">Theoretical Explanations & Clinical Pathology</h2>
+      </div>
+      <div class="relative w-full sm:w-72">
+        <input id="theorySearchInput" type="text" placeholder="Search theoretical notes..." oninput="filterTheoryCards()" class="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder focus:outline-none focus:ring-2 focus:ring-clinical-500" />
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      </div>
+    </div>
+
+    <!-- Sub-Topic Tabs inside Theoretical Explanations -->
+    <div id="theoryTabsBar" class="flex flex-wrap gap-2">
+      <button onclick="selectTheoryTab('th-intro')" data-th-tab="th-intro" class="th-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">1. Intro, Collection & Nephron</button>
+      <button onclick="selectTheoryTab('th-phys')" data-th-tab="th-phys" class="th-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">2. The 9 Physical Properties</button>
+      <button onclick="selectTheoryTab('th-sg')" data-th-tab="th-sg" class="th-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">3. SG & Total Solids Theory</button>
+      <button onclick="selectTheoryTab('th-gluc-ket')" data-th-tab="th-gluc-ket" class="th-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">4. Glucosuria & Ketonuria</button>
+      <button onclick="selectTheoryTab('th-prot')" data-th-tab="th-prot" class="th-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">5. Proteinuria & Bence-Jones</button>
+      <button onclick="selectTheoryTab('th-hem')" data-th-tab="th-hem" class="th-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">6. Hematuria, Hb & Myoglobin</button>
+      <button onclick="selectTheoryTab('th-bil')" data-th-tab="th-bil" class="th-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">7. Biliuria & Jaundice Types</button>
+    </div>
+
+    <!-- TAB 1: INTRO, COLLECTION, PRESERVATION & NEPHRON PHYSIOLOGY -->
+    <div id="th-intro" class="th-pane space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder shadow-sm space-y-4">
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-clinical-500"></span>
+            Uses of Urine Analysis
+          </h3>
+          <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5">
+            <li><strong>Diagnosis of diseases:</strong> e.g., Urinary Tract Infection (<strong>UTI</strong>).</li>
+            <li><strong>Drug metabolism:</strong> Study metabolism of some drugs.</li>
+            <li><strong>Organ efficiency:</strong> Study efficiency of organs such as the <strong>Kidney</strong>.</li>
+          </ul>
+          <div class="pt-3 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Normal Urine Constituents</h4>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70">
+                <p class="font-bold text-slate-800 dark:text-slate-200">1. Organic Constituents</p>
+                <p class="text-slate-600 dark:text-slate-300 mt-0.5">Urea, Uric acid</p>
+              </div>
+              <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70">
+                <p class="font-bold text-slate-800 dark:text-slate-200">2. Inorganic Constituents</p>
+                <p class="text-slate-600 dark:text-slate-300 mt-0.5">Minerals (Ca, Cl)</p>
+              </div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Urine Report Structure</h4>
+            <div class="flex flex-wrap gap-2 text-xs font-semibold">
+              <span class="px-3 py-1.5 rounded-xl bg-clinical-100/80 dark:bg-clinical-950/60 text-clinical-800 dark:text-clinical-300 border border-clinical-300 dark:border-clinical-800">1. Physical Examination</span>
+              <span class="px-3 py-1.5 rounded-xl bg-indigo-100/80 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800">2. Chemical Examination</span>
+              <span class="px-3 py-1.5 rounded-xl bg-purple-100/80 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-800">3. Microscopic Examination</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder shadow-sm space-y-4">
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+            Sample Collection & Preservation Protocol
+          </h3>
+          <ol class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-decimal pl-5">
+            <li>Collect sample after <strong>washing external genitalia</strong>.</li>
+            <li><strong>First stream urine</strong> should be discarded.</li>
+            <li>Best sample is the <strong>mid-stream urine</strong>.</li>
+            <li>Collect in a <strong>clean, sterile container</strong> labeled with patient info: <em>Surname, Forename, M/F, Hosp No., Ward, Spec, D.O.B, Date, Time</em>.</li>
+          </ol>
+          <div class="p-3.5 rounded-xl bg-indigo-100/60 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 space-y-1.5 text-xs">
+            <p class="font-bold text-indigo-900 dark:text-indigo-200">Storage & Time Limits:</p>
+            <p class="text-indigo-900 dark:text-indigo-300">&bull; Examine within <strong>1 hour</strong> of collection.</p>
+            <p class="text-indigo-900 dark:text-indigo-300">&bull; Or refrigerate for <strong>not more than 24 hours</strong>.</p>
+            <p class="text-indigo-900 dark:text-indigo-300">&bull; If kept <strong>&gt; 24 hours</strong>: add a chemical preservative such as <strong>formalin</strong> or <strong>chloroform</strong>.</p>
+          </div>
+        </div>
+
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder shadow-sm space-y-3">
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            Changes in Non-Preserved Urine
+          </h3>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+            <li class="p-2 rounded-lg bg-rose-100/60 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50"><strong>1. &uarr; Bacterial count:</strong> Rapid bacterial multiplication.</li>
+            <li class="p-2 rounded-lg bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><strong>2. &darr;&darr; Glucose in sample:</strong> Consumed by bacteria via glycolysis.</li>
+            <li class="p-2 rounded-lg bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><strong>3. Urea &rarr; Ammonia:</strong> Urease converts urea to ammonia, <strong>raising pH (alkaline)</strong> and causing ammoniacal odor.</li>
+            <li class="p-2 rounded-lg bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><strong>4. Evaporation of volatiles:</strong> Loss of volatile substances and <strong>ketone bodies (acetone)</strong>.</li>
+            <li class="p-2 rounded-lg bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><strong>5. Photodegradation:</strong> Breakdown of photosensitive <strong>bilirubin</strong>.</li>
+            <li class="p-2 rounded-lg bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><strong>6. Decomposition:</strong> Lysis of <strong>RBCs, WBCs, and proteins</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 sm:p-6 border border-eyecare-lightBorder dark:border-eyecare-darkBorder shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mb-4">Physiology of Urine Formation (Nephron Steps)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-blue-100/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60">
+            <span class="text-xs font-extrabold uppercase text-blue-800 dark:text-blue-300">Step 1 &bull; Glomerulus & Bowman's Capsule</span>
+            <h4 class="font-bold text-slate-900 dark:text-slate-100 text-sm my-1">Glomerular Filtration</h4>
+            <p class="text-xs text-slate-700 dark:text-slate-300">Blood entering via renal artery is filtered across the glomerulus into Bowman's capsule, forming the <strong>ultrafiltrate</strong>.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-100/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+            <span class="text-xs font-extrabold uppercase text-emerald-800 dark:text-emerald-300">Step 2 &bull; PCT, Loop of Henle & Collecting Duct</span>
+            <h4 class="font-bold text-slate-900 dark:text-slate-100 text-sm my-1">Tubular Reabsorption</h4>
+            <p class="text-xs text-slate-700 dark:text-slate-300">Essential solutes (glucose, amino acids, ions) reabsorbed in <strong>Proximal Convoluted Tubule</strong>; water reabsorbed in <strong>Loop of Henle</strong> & <strong>Collecting Duct</strong> into peritubular capillaries.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-100/60 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60">
+            <span class="text-xs font-extrabold uppercase text-amber-800 dark:text-amber-300">Step 3 &bull; Distal Convoluted Tubule &rarr; Renal Pelvis</span>
+            <h4 class="font-bold text-slate-900 dark:text-slate-100 text-sm my-1">Tubular Secretion & Excretion</h4>
+            <p class="text-xs text-slate-700 dark:text-slate-300">Active secretion of wastes, H<sup>+</sup>, K<sup>+</sup>, and drugs from peritubular capillaries into the <strong>Distal Convoluted Tubule</strong>, draining via collecting duct &rarr; renal pelvis &rarr; ureter.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: THE 9 PHYSICAL PROPERTIES OF URINE -->
+    <div id="th-phys" class="th-pane hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">1. Volume</span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">750 – 2000 mL/day</span>
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300">Normal in adults according to fluid intake. Fresh random sample = <strong>10 mL</strong>.</p>
+          <div class="text-xs space-y-1 pt-2 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+            <p><strong class="text-rose-700 dark:text-rose-400">a. Polyuria:</strong> Diabetes Mellitus (<strong>5 L/day</strong>), Diabetes Insipidus (<strong>10–15 L/day</strong>).</p>
+            <p><strong class="text-amber-700 dark:text-amber-400">b. Oliguria (&lt; 500 mL/day):</strong> Dehydration, decreased water intake.</p>
+            <p><strong class="text-purple-700 dark:text-purple-400">c. Anuria:</strong> Heart disease, Kidney disease, or U.T. obstruction.</p>
+          </div>
+        </div>
+
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">2. Aspect</span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">Clear & Transparent</span>
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300">Fresh normal urine is clear and transparent.</p>
+          <div class="text-xs space-y-1 pt-2 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+            <p><strong class="text-rose-700 dark:text-rose-400">Abnormal (Turbid):</strong> Albuminuria, Hematuria, or long-standing urine sample (ammonia, Ca phosphate, precipitate of epithelial cells).</p>
+          </div>
+        </div>
+
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">3. Reaction = pH</span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">4.5 – 8.0 (Avg ~6)</span>
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300">Normally slightly acidic (~6.0).</p>
+          <div class="text-xs space-y-1 pt-2 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+            <p><strong class="text-blue-700 dark:text-blue-400">Alkaline pH:</strong> UTI and drugs like antacids.</p>
+            <p><strong class="text-rose-700 dark:text-rose-400">Acidic pH:</strong> Diabetic ketoacidosis (ketone bodies).</p>
+          </div>
+        </div>
+
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">4. Odor</span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">Uriniferous Odor</span>
+          </div>
+          <div class="text-xs space-y-1 pt-1">
+            <p><strong class="text-purple-700 dark:text-purple-400">Fruity / Rotten apple odor:</strong> Acetone (Ketonuria).</p>
+            <p><strong class="text-amber-700 dark:text-amber-400">Ammoniacal odor:</strong> Bacteria (UTI / old sample) or Glucosuria.</p>
+            <p><strong class="text-rose-700 dark:text-rose-400">Putrid odor:</strong> Proteinuria.</p>
+          </div>
+        </div>
+
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2 md:col-span-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">5. Color (Normal: Amber Yellow or Straw Yellow)</span>
+            <span class="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-xs font-semibold">Urochrome</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs pt-1">
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><span class="w-3.5 h-3.5 rounded-full bg-yellow-200 border border-yellow-400 shrink-0"></span><div><strong>Pale Yellow:</strong> Physiological, D.M., or D.I.</div></div>
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><span class="w-3.5 h-3.5 rounded-full bg-amber-500 shrink-0"></span><div><strong>Deep Yellow:</strong> Oliguria.</div></div>
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><span class="w-3.5 h-3.5 rounded-full bg-red-600 shrink-0"></span><div><strong>Red / Smoky Red:</strong> Hematuria (RBCs).</div></div>
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><span class="w-3.5 h-3.5 rounded-full bg-emerald-600 shrink-0"></span><div><strong>Greenish:</strong> Obstructive jaundice.</div></div>
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><span class="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-500 shrink-0"></span><div><strong>Black:</strong> Alkaptonuria (phenylalanine).</div></div>
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60"><span class="w-3.5 h-3.5 rounded-full bg-slate-100 border border-slate-400 shrink-0"></span><div><strong>Milky (Chyluria):</strong> Lymphatic obstruction.</div></div>
+          </div>
+        </div>
+
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">6. Deposits = Sediments</span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">Normally None</span>
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300"><strong>Abnormal:</strong> Crystals, Cells, or Casts (under the microscope).</p>
+        </div>
+
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">7. Foam</span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">Normally No Foam</span>
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300"><strong>Presence of persistent foam:</strong> Proteinuria or Biliuria.</p>
+        </div>
+
+        <div class="th-card p-5 rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-slate-100 text-sm">8. Specific Gravity & 9. Total Solids</span>
+            <span class="px-2 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 text-xs font-semibold">1.005–1.030 | &le;50 g/L</span>
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300">SG is unitless ratio of urine density to water (1.000). TS = Corrected SG &times; 2.66 (Long's coefficient).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SPECIFIC GRAVITY & TOTAL SOLIDS THEORY -->
+    <div id="th-sg" class="th-pane hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-3 text-sm">
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Core Definitions & Mathematical Principles</h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li><strong>Specific Gravity (SG / Sp. Gr.):</strong> Ratio of the density of urine in comparison to the density of water at specific temperature and pressure.</li>
+            <li>Reflects the ability of the kidney to <strong>concentrate or dilute urine</strong>.</li>
+            <li>Given <strong>without units</strong> because it is a ratio. SG of pure water = <strong>1.000</strong>; normal urine SG = <strong>1.005 – 1.030</strong>.</li>
+            <li><strong>Total Solids (TS):</strong> Determined after calculating corrected SG using <strong>Long's coefficient (2.66)</strong>. Normal level is <strong>up to 50 g/L</strong> (1 decilitre [dl] = 1/10 liter).</li>
+          </ul>
+        </div>
+        <div class="th-card bg-slate-800 text-slate-100 rounded-2xl p-5 border border-slate-700 font-mono text-xs sm:text-sm space-y-3">
+          <p class="font-sans font-bold text-teal-300 uppercase text-xs">Official Calculation Equations:</p>
+          <div class="p-3 rounded-xl bg-slate-700/80 border border-slate-600">
+            Apparatus Temp (°C) = (Apparatus Temp °F &minus; 32) / 1.8
+          </div>
+          <div class="p-3 rounded-xl bg-slate-700/80 border border-slate-600">
+            Corrected SG = Observed SG + ((Room Temp °C &minus; Apparatus Temp °C) / 3)
+          </div>
+          <div class="p-3 rounded-xl bg-slate-700/80 border border-slate-600">
+            Total Solids = Corrected SG (last two digits) &times; 2.66 = ..... g/L
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border-l-4 border-rose-500 border border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+          <h4 class="font-bold text-rose-700 dark:text-rose-400 text-sm mb-2">1. &uarr;&uarr; SG: Hypersthenuria (&gt; 1.030)</h4>
+          <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1 list-disc pl-4">
+            <li>1. Diabetes Mellitus (uncontrolled)</li>
+            <li>2. Albuminuria</li>
+            <li>3. Dehydration</li>
+            <li>4. Congestive heart failure</li>
+          </ul>
+        </div>
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border-l-4 border-sky-500 border border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+          <h4 class="font-bold text-sky-700 dark:text-sky-400 text-sm mb-2">2. &darr;&darr; SG: Hyposthenuria (&lt; 1.005)</h4>
+          <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1 list-disc pl-4">
+            <li>1. Diabetes insipidus</li>
+            <li>2. Diuretics</li>
+            <li>3. Excessive fluid intake</li>
+          </ul>
+        </div>
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border-l-4 border-amber-500 border border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+          <h4 class="font-bold text-amber-700 dark:text-amber-400 text-sm mb-2">3. Fixed SG: Isosthenuria (1.010)</h4>
+          <p class="text-xs text-slate-700 dark:text-slate-300">Fixed SG at <strong>1.010</strong> due to loss of concentrating ability of renal tubules as seen in <strong>late stages of Renal Failure</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: GLUCOSURIA & KETONURIA THEORY -->
+    <div id="th-gluc-ket" class="th-pane hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-3 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold">Section 4 &bull; Glucosuria</span>
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Glucosuria (Renal Threshold: 160–180 mg/dl)</h3>
+        <p class="text-slate-700 dark:text-slate-300">Abnormal condition of <strong>osmotic diuresis</strong> due to excretion of excess glucose in urine when blood glucose exceeds <strong>160–180 mg/dl</strong>. Physical signs: <strong>Ammoniacal odor</strong>, <strong>&uarr; SG and &uarr; TS</strong>.</p>
+        <div class="space-y-2 pt-2">
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60">
+            <p class="font-bold text-clinical-700 dark:text-clinical-300">1. Physiological Glucosuria:</p>
+            <p>a. Alimentary (&uarr;&uarr; carbs in diet) &bull; b. Emotional (stress &rarr; &uarr;&uarr; adrenaline) &bull; c. Pregnancy (insulin disturbance or &uarr; GFR overwhelming tubules) &bull; d. Drugs (Salicylic acid).</p>
+          </div>
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60">
+            <p class="font-bold text-rose-700 dark:text-rose-300">2. Pathological Glucosuria:</p>
+            <p><strong>With Hyperglycemia:</strong> Diabetes mellitus (&gt;180 mg/dl), Hyperthyroidism (&uarr;&uarr; T3 & T4), Hyperpituitarism (&uarr;&uarr; Growth Hormone, anti-insulin), Adrenal cortex hyperactivity (&uarr;&uarr; Cortisone).</p>
+            <p class="mt-1"><strong>With Normal Blood Glucose:</strong> Any kidney disease (e.g., <strong>Nephritis</strong>).</p>
+          </div>
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60">
+            <p class="font-bold text-purple-700 dark:text-purple-300">3. Experimental Glucosuria:</p>
+            <p>Removal of pancreas or chemically destroying pancreatic <strong>&beta;-cells</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-3 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200 font-bold">Section 5 &bull; Ketonuria</span>
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Ketonuria & Ketonemia (Normal Blood: 1 mg/dl)</h3>
+        <p class="text-slate-700 dark:text-slate-300"><strong>Ketone bodies:</strong> <strong>Acetone</strong>, <strong>Acetoacetic acid</strong>, and <strong>&beta;-hydroxybutyric acid</strong>. Produced by liver via fatty acid catabolism during carbohydrate shortage. Physical signs: <strong>Acetone / Fruity / Rotten apple odor</strong>, <strong>Acidic reaction</strong>.</p>
+        <div class="space-y-2 pt-2">
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60">
+            <p class="font-bold text-purple-700 dark:text-purple-300">Indications for Urine Ketone Testing:</p>
+            <ul class="list-disc pl-4 mt-1 space-y-0.5">
+              <li><strong>Pregnancy:</strong> Early detection is essential as ketoacidosis leads to <strong>intrauterine death</strong>.</li>
+              <li><strong>Diabetes:</strong> (a) Increased urine output + blood sugar &ge; <strong>300 mg/dl</strong>; (b) Assessment of oral hypoglycemic agents (+ve = poor response); (c) <strong>DDx</strong> between <strong>diabetic coma</strong> and <strong>insulin shock</strong>.</li>
+            </ul>
+          </div>
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60">
+            <p class="font-bold text-rose-700 dark:text-rose-300">Causes of Ketonuria:</p>
+            <p>1. Metabolic disease: <strong>Diabetes mellitus</strong>.<br/>2. Dietary: <strong>Starvation / Fasting</strong>, <strong>High-fat diet</strong>.<br/>3. &uarr;&uarr; Metabolic status: <strong>Severe exercise, Pregnancy, Prolonged fever</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: PROTEINURIA & BENCE-JONES -->
+    <div id="th-prot" class="th-pane hidden">
+      <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-6 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-4 text-xs sm:text-sm">
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Proteinuria Classification & Clinical Significance</h3>
+        <p class="text-slate-700 dark:text-slate-300">Proteins are <strong>not found normally in urine</strong>. Physical properties: <strong>a. Putrid odor</strong>, <strong>b. Turbid aspect</strong>, <strong>c. Positive foam</strong>, <strong>d. &uarr;&uarr; SG & TS</strong>.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div class="p-4 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70 space-y-1.5">
+            <p class="font-bold text-sky-700 dark:text-sky-300 text-sm">a. Physiological / Transient</p>
+            <p>Severe exercise, High-protein diet, Pregnancy.</p>
+            <p class="font-bold text-slate-800 dark:text-slate-200 pt-2 text-sm">c. Post-Renal (False-Positive)</p>
+            <p>Contamination with vaginal or seminal discharge.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70 space-y-1.5">
+            <p class="font-bold text-rose-700 dark:text-rose-300 text-sm">b. Pathological Proteinuria</p>
+            <p><strong>i. Microalbuminuria (20–200 mg/day):</strong> Trace albumin indicating early kidney affection (e.g., Diabetes mellitus complication).</p>
+            <p><strong>ii. Albuminuria:</strong><br/>&bull; <strong>Pre-renal:</strong> CHF, Liver disease, Fever.<br/>&bull; <strong>Renal:</strong> Nephritis, Renal stones.<br/>&bull; <strong>Post-renal:</strong> UTI.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-100/60 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 space-y-1.5">
+            <p class="font-bold text-amber-900 dark:text-amber-200 text-sm">iii. Bence-Jones Proteinuria</p>
+            <p class="text-amber-900 dark:text-amber-300">&uarr;&uarr; in <strong>Multiple Myeloma & Leukemia</strong>.</p>
+            <p class="text-amber-900 dark:text-amber-300">Abnormal light-chain globulin that <strong>precipitates at 60°C, dissolves at 100°C, and precipitates again on cooling</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: HEMATURIA, HEMOGLOBINURIA & MYOGLOBINURIA -->
+    <div id="th-hem" class="th-pane hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <span class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 font-bold">1. Hematuria</span>
+          <h4 class="font-bold text-base text-slate-900 dark:text-slate-100">Excretion of Intact RBCs</h4>
+          <p><strong>Physical:</strong> Smoky red color, Turbid aspect, &uarr; SG & TS.</p>
+          <p><strong>Microscopic hematuria:</strong> Blood seen only under microscope (normal color) &rarr; <strong>Upper U.T. damage</strong>.</p>
+          <p><strong>Macroscopic (gross) hematuria:</strong> Red/brown urine &rarr; <strong>Lower U.T. damage</strong>.</p>
+          <p><strong>Renal causes:</strong> Nephritis, Urolithiasis, Physical kidney injury, Tumors.</p>
+          <p><strong>Non-renal causes:</strong> Severe exercise, Cystitis, Hemophilia, Urinary schistosomiasis.</p>
+        </div>
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold">2. Hemoglobinuria</span>
+          <h4 class="font-bold text-base text-slate-900 dark:text-slate-100">Excretion of Free Hb</h4>
+          <p>Occurs after intravascular hemolysis due to:</p>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+            <li>a. Hemolytic anemia</li>
+            <li>b. Favism (&darr;&darr; Glucose-6-phosphate dehydrogenase [G6PD] enzyme)</li>
+            <li>c. Blood parasites (malaria; babesia in animals)</li>
+            <li>d. Venom or poison</li>
+          </ul>
+        </div>
+        <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <span class="px-2.5 py-1 rounded-lg bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200 font-bold">3. Myoglobinuria</span>
+          <h4 class="font-bold text-base text-slate-900 dark:text-slate-100">Excretion of Muscle Myoglobin</h4>
+          <p>Release of muscle myoglobin into blood and urine due to:</p>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+            <li>a. Myocardial infarction</li>
+            <li>b. Electric or heat shock</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 7: BILIURIA & JAUNDICE TYPES -->
+    <div id="th-bil" class="th-pane hidden space-y-6">
+      <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-3 text-xs">
+        <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Biliuria, Jaundice & Heme-Bilirubin Pathway</h3>
+        <p class="text-slate-700 dark:text-slate-300"><strong>Biliuria:</strong> Presence of bile pigment, bile salts, or both in urine; indicative of <strong>Jaundice (icterus)</strong> — yellowish discoloration of skin, sclera, mucous membranes, and deep tissues due to bilirubin <strong>&gt; 1.5 mg/dl</strong>. Physical properties: <strong>1. Foamy</strong>, <strong>2. False decrease in SG</strong>, <strong>3. Yellow to greenish color</strong>.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70"><strong>1. Macrophage:</strong> RBCs &rarr; Heme &rarr; Biliverdin (<em>heme oxygenase</em>) &rarr; Unconjugated Bilirubin (<em>biliverdin reductase</em>).</div>
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70"><strong>2. Blood:</strong> Unconjugated bilirubin binds <strong>albumin</strong> (indirect; NOT filtered by kidney).</div>
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70"><strong>3. Liver:</strong> Conjugated via <strong>UDP-glucuronyl transferase</strong> &rarr; Direct bilirubin excreted in bile (with Cholic & Chenodeoxycholic bile salts conjugated to Glycine/Taurine).</div>
+          <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70"><strong>4. Gut:</strong> Bacteria form <strong>Urobilinogen</strong>: <strong>80%</strong> feces (stercobilin), <strong>18%</strong> enterohepatic circulation, <strong>2%</strong> urine (urobilin).</div>
+        </div>
+      </div>
+
+      <div class="th-card bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder overflow-x-auto">
+        <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mb-3">Comparison of the 3 Types of Jaundice</h3>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-eyecare-lightBg dark:bg-eyecare-darkElevated font-bold">
+              <th class="p-3 rounded-tl-xl">Type</th>
+              <th class="p-3">Mechanism & Blood Bilirubin</th>
+              <th class="p-3">Urine Findings</th>
+              <th class="p-3">Stool Color</th>
+              <th class="p-3 rounded-tr-xl">Causes</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-eyecare-lightBorder dark:divide-eyecare-darkBorder">
+            <tr>
+              <td class="p-3 font-bold text-rose-700 dark:text-rose-400">1. Hemolytic</td>
+              <td class="p-3">Excessive hemolysis &rarr; &uarr;&uarr; unconjugated bilirubin exceeds liver capacity.</td>
+              <td class="p-3"><strong>Bilirubin: Absent</strong> (not filtered).<br/><strong>Urobilinogen: &uarr; Increased</strong>.</td>
+              <td class="p-3"><strong>Darker than normal</strong>.</td>
+              <td class="p-3">Hemolytic anemia, Blood parasites, Poisonous plants, Neonatal (Rh factor).</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-bold text-amber-700 dark:text-amber-400">2. Hepatic</td>
+              <td class="p-3">Hepatocyte damage &rarr; both conjugated & unconjugated high in blood.</td>
+              <td class="p-3"><strong>Bilirubin: Present</strong>.<br/><strong>Urobilinogen: &darr; Decreased</strong>.</td>
+              <td class="p-3"><strong>Pale stool</strong>.</td>
+              <td class="p-3">Acute viral hepatitis, Liver cirrhosis.</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-bold text-emerald-700 dark:text-emerald-400">3. Obstructive</td>
+              <td class="p-3">Bile duct blockage &rarr; high direct (conjugated) bilirubin returns to blood.</td>
+              <td class="p-3"><strong>Bilirubin: Present</strong>.<br/><strong>Urobilinogen: Absent (Nil)</strong>.</td>
+              <td class="p-3"><strong>Clay-colored</strong> (no stercobilin).</td>
+              <td class="p-3">Gallstones, Atresia, Hepato-biliary cirrhosis.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PORTAL 2: PRACTICAL EXPERIMENTS & LAB MANUAL (شرح التجارب العملي)       -->
+  <!-- ======================================================================= -->
+  <section id="practicalPortal" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-eyecare-lightBorder dark:border-eyecare-darkBorder pb-4">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Portal 2 &bull; شرح التجارب العملي</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">Practical Experiments, Instruments & Lab Procedures</h2>
+      </div>
+      <button onclick="openPortal('lab')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">Try Experiments in Virtual Lab &rarr;</button>
+    </div>
+
+    <!-- Sub-Tabs inside Practical Experiments -->
+    <div class="flex flex-wrap gap-2">
+      <button onclick="selectPracTab('pr-instruments')" data-pr-tab="pr-instruments" class="pr-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">1. Urinometer & Refractometer</button>
+      <button onclick="selectPracTab('pr-chemtests')" data-pr-tab="pr-chemtests" class="pr-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">2. Qualitative Chemical Tests (6 Tests)</button>
+      <button onclick="selectPracTab('pr-dipsticks')" data-pr-tab="pr-dipsticks" class="pr-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">3. Urine Dipstick Protocol & Interferences</button>
+      <button onclick="selectPracTab('pr-report')" data-pr-tab="pr-report" class="pr-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">4. Sec. 10 Complete Lab Report</button>
+    </div>
+
+    <!-- PR TAB 1: URINOMETER & REFRACTOMETER -->
+    <div id="pr-instruments" class="pr-pane grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-3 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 font-bold">Experiment 1A &bull; Urinometer</span>
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Urinometer (Hydrometer) Procedure</h3>
+        <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+          <li><strong>3 Parts:</strong> (1) <strong>Stem</strong> (specific gravity scale 1.000 to 1.060), (2) <strong>Float</strong> (air chamber), (3) <strong>Weight</strong> (mercury bulb at bottom).</li>
+          <li><strong>Step A:</strong> Float urinometer in cylinder of urine without touching walls; read <strong>Observed SG</strong> at the bottom of the <strong>concave meniscus</strong> at eye level (line of sight).</li>
+          <li><strong>Step B:</strong> Read the <strong>apparatus calibration temperature</strong> printed on the back of the device (in °F, e.g., <strong>84 °F</strong>).</li>
+          <li><strong>Step C:</strong> Convert °F to °C via <code>(°F - 32) / 1.8</code> and compute <strong>Corrected SG</strong> & <strong>Total Solids</strong>.</li>
+        </ul>
+
+        <!-- SVG Meniscus Diagram -->
+        <div class="p-3 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/60 border border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+          <svg viewBox="0 0 440 115" class="w-full h-24 mx-auto">
+            <g transform="translate(15,8)">
+              <rect x="15" y="8" width="64" height="82" rx="8" fill="none" stroke="#64748b" stroke-width="2.5"/>
+              <path d="M16 35 Q47 50 78 35 L78 83 Q78 89 72 89 L22 89 Q16 89 16 83 Z" fill="#fef08a" opacity="0.85"/>
+              <line x1="4" y1="42" x2="94" y2="42" stroke="#0d9488" stroke-width="2" stroke-dasharray="4 3"/>
+              <text x="100" y="45" font-size="10" font-weight="bold" fill="#0d9488">Eye Level (Bottom)</text>
+              <text x="47" y="102" font-size="10" font-weight="bold" text-anchor="middle" fill="#64748b">Concave (Urine)</text>
+            </g>
+            <g transform="translate(235,8)">
+              <rect x="15" y="8" width="64" height="82" rx="8" fill="none" stroke="#64748b" stroke-width="2.5"/>
+              <path d="M16 48 Q47 33 78 48 L78 83 Q78 89 72 89 L22 89 Q16 89 16 83 Z" fill="#94a3b8" opacity="0.85"/>
+              <line x1="4" y1="40" x2="94" y2="40" stroke="#6366f1" stroke-width="2" stroke-dasharray="4 3"/>
+              <text x="100" y="43" font-size="10" font-weight="bold" fill="#6366f1">Top of Curve</text>
+              <text x="47" y="102" font-size="10" font-weight="bold" text-anchor="middle" fill="#64748b">Convex (Mercury)</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-3 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-clinical-100 dark:bg-clinical-900/60 text-clinical-800 dark:text-clinical-200 font-bold">Experiment 1B &bull; Refractometer</span>
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Refractometer Procedure & Maintenance</h3>
+        <p class="text-slate-700 dark:text-slate-300">Measures refractive index (nD 1.333–1.355) & Urine SG (U.G. 1.000–1.050 at 20°C). <strong>Refractometer results do NOT need temperature correction.</strong></p>
+        <ol class="list-decimal pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+          <li>Place a few drops of urine on the <strong>main prism</strong> and close daylight plate.</li>
+          <li>Look through the eyepiece against a light source.</li>
+          <li>Adjust the eyepiece focus and read the sharp blue/white boundary line.</li>
+        </ol>
+        <div class="p-3.5 rounded-xl bg-rose-100/60 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-1">
+          <p class="font-bold text-rose-800 dark:text-rose-300">4 Mandatory Maintenance Tips:</p>
+          <ul class="list-disc pl-4 text-rose-900 dark:text-rose-200 space-y-0.5">
+            <li>Clean the prism after each use (failure causes inaccurate results & damages prism coating).</li>
+            <li>Do <strong>NOT</strong> immerse the refractometer in water.</li>
+            <li>Do <strong>NOT</strong> test abrasive or corrosive chemicals (acids/alkalis).</li>
+            <li>Accurate measurement depends on careful calibration.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPECIFIC GRAVITY & TOTAL SOLIDS CALCULATOR (IN PRACTICAL URINOMETER SECTION) -->
+    <div id="labToolCalc" class="col-span-1 lg:col-span-2 rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder p-6 shadow-sm space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Urinometer Calibration Tool</span>
+          <h3 class="text-xl font-extrabold text-slate-900 dark:text-slate-100">Corrected Specific Gravity & Total Solids Calculator</h3>
+        </div>
+        <button onclick="resetSGCalc()" class="px-3.5 py-2 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated text-xs font-semibold text-slate-700 dark:text-slate-200 border border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:bg-slate-200 dark:hover:bg-slate-600">Reset Default (84 °F)</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Observed SG (e.g., 1.020)</label>
+          <input id="calcObsSG" type="number" step="0.001" min="1.000" max="1.060" value="1.020" oninput="calculateSG()" class="w-full px-3.5 py-2.5 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkBg border border-eyecare-lightBorder dark:border-eyecare-darkBorder font-mono text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Room Temp (°C)</label>
+          <input id="calcRoomTemp" type="number" step="0.5" value="25" oninput="calculateSG()" class="w-full px-3.5 py-2.5 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkBg border border-eyecare-lightBorder dark:border-eyecare-darkBorder font-mono text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Apparatus Temp (Default: 84 °F)</label>
+          <div class="flex gap-1.5">
+            <input id="calcAppTemp" type="number" step="0.5" value="84" oninput="calculateSG()" class="w-full px-3.5 py-2.5 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkBg border border-eyecare-lightBorder dark:border-eyecare-darkBorder font-mono text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <select id="calcAppUnit" onchange="calculateSG()" class="px-2.5 py-2.5 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkBg border border-eyecare-lightBorder dark:border-eyecare-darkBorder font-mono text-xs font-bold">
+              <option value="F" selected>°F</option>
+              <option value="C">°C</option>
+            </select>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-100/60 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs">
+          <span class="text-slate-600 dark:text-slate-300 block">Converted Apparatus Temp:</span>
+          <span id="calcAppCelsiusOut" class="font-mono font-bold text-sm text-indigo-800 dark:text-indigo-300">28.89 °C</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-4 rounded-2xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70 border border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Corrected Specific Gravity</p>
+          <p id="calcCorrSGOut" class="text-2xl font-extrabold font-mono text-indigo-700 dark:text-indigo-300 mt-1">1.019</p>
+          <p id="calcStepFormula" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">1.020 + ((25 - 28.89) / 3) × 0.001</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70 border border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Solids (Long's Coeff = 2.66)</p>
+          <p id="calcTSOut" class="text-2xl font-extrabold font-mono text-clinical-700 dark:text-clinical-400 mt-1">49.75 g/L</p>
+          <p id="calcTSSub" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">18.70 × 2.66 (Normal: up to 50 g/L)</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated/70 border border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Clinical Interpretation</p>
+          <p id="calcInterpTitle" class="text-base font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">Normal Specific Gravity</p>
+          <p id="calcInterpDesc" class="text-xs text-slate-700 dark:text-slate-300 mt-0.5">Within normal reference limits.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PR TAB 2: ALL 6 QUALITATIVE WET-LAB CHEMICAL TESTS -->
+    <div id="pr-chemtests" class="pr-pane hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 text-xs">
+      <!-- 1. Benedict's -->
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+        <span class="px-2.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 font-bold">Test 1 &bull; Glucose</span>
+        <h4 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Benedict's Test</h4>
+        <p><strong>Principle:</strong> Cupric ions (Cu<sup>2+</sup>) in alkaline Benedict's reagent are reduced to cuprous ions (Cu<sup>+</sup>) by reducing sugars upon heating.</p>
+        <p><strong>Procedure:</strong> <strong>2–3 ml Benedict's reagent</strong> + <strong>2 ml urine</strong> &rarr; heat upper part for a couple of seconds.</p>
+        <p><strong>Observation & Result:</strong> Blue = Negative; <strong>Green / Yellow / Orange / Brick-red precipitate</strong> = <strong>+ve Glucosuria</strong>.</p>
+      </div>
+
+      <!-- 2. Rothera's -->
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+        <span class="px-2.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 font-bold">Test 2 &bull; Ketone Bodies</span>
+        <h4 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Rothera's Test (Sodium Nitroprusside)</h4>
+        <p><strong>Aim:</strong> Detects <strong>Acetone & Acetoacetic acid</strong> (not &beta;-hydroxybutyric acid).</p>
+        <p><strong>Procedure:</strong> (1) <strong>2–3 ml urine</strong>; (2) Saturate with <strong>ammonium sulfate crystals</strong>; (3) Few drops of <strong>sodium nitroprusside</strong>; (4) Add <strong>1 ml ammonia</strong> (alkaline medium).</p>
+        <p><strong>Observation & Result:</strong> <strong>Violet / purple ring or color</strong> = <strong>+ve Ketonuria</strong>.</p>
+      </div>
+
+      <!-- 3. Heat Coagulation -->
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+        <span class="px-2.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 font-bold">Test 3 &bull; Proteins</span>
+        <h4 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Heat Coagulation Test</h4>
+        <p><strong>Principle:</strong> Denaturation of proteins by boiling.</p>
+        <p><strong>Procedure:</strong> Boil upper part of urine tube &rarr; white coagulum appears. Then add <strong>acetic acid</strong> to confirm.</p>
+        <p class="text-rose-700 dark:text-rose-400 font-semibold">Note: If acetic acid is added and coagulum disappears, it is Ca phosphate or Mg phosphate (false positive), NOT protein.</p>
+      </div>
+
+      <!-- 4. Sulphosalicylic Acid -->
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+        <span class="px-2.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 font-bold">Test 4 &bull; Albumin</span>
+        <h4 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Sulphosalicylic Acid Test</h4>
+        <p><strong>Principle:</strong> Acid denaturation/precipitation of proteins.</p>
+        <p><strong>Procedure:</strong> <strong>3 ml of urine</strong> + <strong>few drops of sulphosalicylic acid</strong>.</p>
+        <p><strong>Observation & Result:</strong> <strong>White turbidity</strong> = <strong>+ve Albuminuria</strong>.</p>
+      </div>
+
+      <!-- 5. Heller's Test -->
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+        <span class="px-2.5 py-0.5 rounded bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 font-bold">Test 5 &bull; Albumin</span>
+        <h4 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Heller's Nitric Acid Test</h4>
+        <p><strong>Procedure:</strong> Place <strong>2 ml of Nitric acid</strong> in tube, then layer <strong>3 ml of urine slowly</strong> down the side.</p>
+        <p><strong>Observation & Result:</strong> <strong>White ring at the junction</strong> between the two solutions = <strong>+ve Albuminuria</strong>.</p>
+      </div>
+
+      <!-- 6. Benzidine & Hay's Sulfur -->
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+        <span class="px-2.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900 text-rose-800 dark:text-rose-200 font-bold">Tests 6 & 7 &bull; Blood & Bile</span>
+        <h4 class="text-base font-extrabold text-slate-900 dark:text-slate-100">Benzidine & Hay's Sulfur Tests</h4>
+        <p><strong>Benzidine (Hematuria):</strong> <strong>2 ml urine</strong> + <strong>1 ml H<sub>2</sub>O<sub>2</sub></strong> + <strong>few drops Benzidine</strong> (tube must be free of water). Peroxidase releases O<sub>2</sub> &rarr; <strong>Blue color</strong> (+ve Hematuria).</p>
+        <p><strong>Hay's Sulfur (Biliuria):</strong> Sprinkle <strong>sulfur powder</strong> on <strong>2 ml urine</strong>. Bile salts lower surface tension &rarr; <strong>Sulfur sinks</strong> (+ve Biliuria).</p>
+      </div>
+    </div>
+
+    <!-- PR TAB 3: URINE DIPSTICKS -->
+    <div id="pr-dipsticks" class="pr-pane hidden space-y-5 text-xs">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Dipstick Procedure & Discolored Urine</h3>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+            <li>Inexpensive & takes <strong>&lt; 5 minutes</strong>. Tests: Bilirubin, pH, Blood, Protein, Glucose, Specific Gravity, Ketones, Urobilinogen.</li>
+            <li>Do <strong>NOT touch</strong> reagent pads. Dip briefly to immerse all pads.</li>
+            <li>Remove excess urine <strong>horizontally</strong> by tilting to run off edges (prevents chemical mixing between pads).</li>
+            <li>Read at exact specified manufacturer times. If urine is discolored (Hb, myoglobin, bilirubin), <strong>centrifuge and test supernatant</strong>.</li>
+          </ul>
+        </div>
+        <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder space-y-2">
+          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Reagent Principles & False Results</h3>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+            <li><strong>Glucose (Glucose oxidase):</strong> False +ve with oxidants (H<sub>2</sub>O<sub>2</sub>, NaOCl bleach). False &minus;ve with high <strong>Vitamin C (ascorbic acid)</strong>, cold urine, expired strips, high SG.</li>
+            <li><strong>Ketones (Nitroprusside):</strong> Detects acetone & acetoacetic acid only. False &minus;ve in old urine (volatile evaporation).</li>
+            <li><strong>SG (Polyelectrolyte pK<sub>a</sub>):</strong> Falsely elevated by protein; falsely low in alkaline urine.</li>
+            <li><strong>Protein (Bromophenol blue):</strong> Sensitive to albumin (insensitive to Bence-Jones). False +ve in alkaline urine, disinfectant residue, urease bacteria. False &minus;ve in dilute/acidic urine.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- PR TAB 4: SECTION 10 COMPLETE CLINICAL REPORT -->
+    <div id="pr-report" class="pr-pane hidden">
+      <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-3xl p-6 border-2 border-clinical-500/40 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-eyecare-lightBorder dark:border-eyecare-darkBorder pb-3">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Section 10 Worked Practical Urine Report</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Dr. Seif ElDeen Wael Bahgat</p>
+          </div>
+          <span class="px-4 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Case Diagnosis: Hematuria and Biliuria</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+          <div class="rounded-2xl border border-eyecare-lightBorder dark:border-eyecare-darkBorder overflow-hidden">
+            <div class="p-3 bg-eyecare-lightBg dark:bg-eyecare-darkElevated font-bold text-sm">Physical Examination Findings</div>
+            <table class="w-full">
+              <tbody class="divide-y divide-eyecare-lightBorder dark:divide-eyecare-darkBorder">
+                <tr><td class="p-2.5 font-bold">1. Volume</td><td class="p-2.5">Fresh random sample</td></tr>
+                <tr><td class="p-2.5 font-bold">2. Aspect</td><td class="p-2.5 font-semibold text-amber-700 dark:text-amber-400">Turbid</td></tr>
+                <tr><td class="p-2.5 font-bold">3. pH</td><td class="p-2.5">Slightly acidic</td></tr>
+                <tr><td class="p-2.5 font-bold">4. Odor</td><td class="p-2.5">Uriniferous odor</td></tr>
+                <tr><td class="p-2.5 font-bold">5. Color</td><td class="p-2.5 font-bold text-rose-700 dark:text-rose-400">Smokey red</td></tr>
+                <tr><td class="p-2.5 font-bold">6. Sediments</td><td class="p-2.5">Present</td></tr>
+                <tr><td class="p-2.5 font-bold">7. Foam</td><td class="p-2.5 font-bold text-emerald-700 dark:text-emerald-400">Foamy</td></tr>
+                <tr><td class="p-2.5 font-bold">8 & 9. SG & T.S</td><td class="p-2.5">False decrease or Increased</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="rounded-2xl border border-eyecare-lightBorder dark:border-eyecare-darkBorder overflow-hidden">
+            <div class="p-3 bg-eyecare-lightBg dark:bg-eyecare-darkElevated font-bold text-sm">Chemical Examination Findings</div>
+            <table class="w-full">
+              <tbody class="divide-y divide-eyecare-lightBorder dark:divide-eyecare-darkBorder">
+                <tr><td class="p-2.5 font-bold">1. Benedict test</td><td class="p-2.5">No ppt &rarr; Negative Glucosuria (<strong>Glucose: Nil</strong>)</td></tr>
+                <tr><td class="p-2.5 font-bold">2. Rothera's test</td><td class="p-2.5">No violet ring &rarr; Negative Ketonuria (<strong>Ketones: Nil</strong>)</td></tr>
+                <tr class="bg-rose-100/50 dark:bg-rose-950/30"><td class="p-2.5 font-bold text-rose-700 dark:text-rose-300">3. Benzidine test</td><td class="p-2.5 font-bold text-rose-700 dark:text-rose-300">Blue color &rarr; Positive Hematuria (Blood: Present)</td></tr>
+                <tr class="bg-emerald-100/50 dark:bg-emerald-950/30"><td class="p-2.5 font-bold text-emerald-700 dark:text-emerald-300">4. Hay's Sulfur test</td><td class="p-2.5 font-bold text-emerald-700 dark:text-emerald-300">Sulfur sinks &rarr; Positive Biliuria (Bilirubin: Present)</td></tr>
+                <tr><td class="p-2.5 font-bold">5. Heat coagulation</td><td class="p-2.5">No white coagulum &rarr; Negative Proteinuria (<strong>Protein: Nil</strong>)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PORTAL 3: QUIZZES & SELF-ASSESSMENT (الكويزات)                          -->
+  <!-- ======================================================================= -->
+  <section id="quizzesPortal" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-eyecare-lightBorder dark:border-eyecare-darkBorder pb-4">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">Portal 3 &bull; الكويزات</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">Biochemistry Urinalysis Quizzes & Case Assessment</h2>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="quizScoreBadge" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-eyecare-lightCard dark:bg-eyecare-darkCard border border-eyecare-lightBorder dark:border-eyecare-darkBorder">Score: 0 / 10</span>
+        <button onclick="renderQuiz()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition">Reset Quiz</button>
+      </div>
+    </div>
+
+    <!-- Category Filter Pills -->
+    <div class="flex flex-wrap gap-2">
+      <button onclick="filterQuizCategory('ALL')" data-qcat="ALL" class="qcat-btn pill-active px-3.5 py-1.5 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">All Questions (10)</button>
+      <button onclick="filterQuizCategory('THEORY')" data-qcat="THEORY" class="qcat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">Theoretical & Formulas</button>
+      <button onclick="filterQuizCategory('PRACTICAL')" data-qcat="PRACTICAL" class="qcat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard transition">Wet-Lab Tests & Dipsticks</button>
+    </div>
+
+    <div id="quizContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PORTAL 4: INTERACTIVE VIRTUAL LAB -->
+  <section id="labPortal" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div class="border-b border-eyecare-lightBorder dark:border-eyecare-darkBorder pb-4">
+      <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Portal 4 • Virtual Laboratory</span>
+      <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">Interactive Wet-Lab Bench</h2>
+    </div>
+
+    <!-- 1. LAB ENTRY MODE SELECTOR (3 CLEAN BOXES) -->
+    <div id="labModeSelector" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <button type="button" onclick="openCasePicker()" class="group text-left rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-clinical-500 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex items-center justify-between">
+        <h3 class="text-xl font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-clinical-500 transition-colors">Choose Cases</h3>
+        <span class="text-lg font-bold text-clinical-600 dark:text-clinical-400 group-hover:translate-x-1 transition-transform">→</span>
+      </button>
+
+      <button type="button" onclick="startLabMode('random1')" class="group text-left rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-amber-500 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex items-center justify-between">
+        <h3 class="text-xl font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-amber-500 transition-colors">1 Random Case</h3>
+        <span class="text-lg font-bold text-amber-600 dark:text-amber-400 group-hover:translate-x-1 transition-transform">→</span>
+      </button>
+
+      <button type="button" onclick="startLabMode('random2')" class="group text-left rounded-3xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-indigo-500 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex items-center justify-between">
+        <h3 class="text-xl font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-indigo-500 transition-colors">2 Random Cases</h3>
+        <span class="text-lg font-bold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">→</span>
+      </button>
+    </div>
+
+    <!-- 2. MANUAL CASE SELECTION MENU (OPENS WHEN CLICKING "CHOOSE CASES") -->
+    <div id="manualCaseMenu" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <button onclick="backToLabModes()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-eyecare-darkElevated text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-600 transition">← Back</button>
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Select Clinical Case</h3>
+        <div class="w-16"></div>
+      </div>
+
+      <div id="casePickerGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- 3. 3D FIRST-PERSON LABSTER-STYLE VIRTUAL LAB -->
+    <div id="labToolBench" class="hidden space-y-3">
+      <!-- Top Control Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="backToLabModes()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-eyecare-darkElevated text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-600 transition">← Back</button>
+          <span id="simCaseBadge" class="px-3 py-1.5 rounded-xl bg-indigo-100 dark:bg-indigo-900/70 text-indigo-800 dark:text-indigo-200 text-xs font-extrabold">Unknown Sample</span>
+
+          <div id="random2Bar" class="hidden flex items-center gap-1.5">
+            <button onclick="switchRandom2Slot(0)" id="r2Slot0Btn" class="pill-active px-3 py-1.5 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder">Sample 1 of 2</button>
+            <button onclick="switchRandom2Slot(1)" id="r2Slot1Btn" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-eyecare-lightBorder dark:border-eyecare-darkBorder bg-eyecare-lightCard dark:bg-eyecare-darkCard">Sample 2 of 2</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="resetWorkbenchTubes()" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-eyecare-darkElevated text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-600 transition">Reset Bench</button>
+          <button id="nextRandomBtn" onclick="rerollCurrentLabMode()" class="px-3.5 py-1.5 rounded-xl bg-clinical-600 hover:bg-clinical-700 text-white text-xs font-bold shadow transition">New Sample</button>
+        </div>
+      </div>
+
+      <!-- 3D CANVAS VIEWPORT + LABSTER HUD OVERLAY -->
+      <div id="lab3dWrapper" class="relative w-full h-[560px] sm:h-[620px] rounded-3xl overflow-hidden border-2 border-slate-400 dark:border-slate-700 shadow-2xl bg-[#10161d] select-none">
+        <!-- Three.js 3D Scene Container -->
+        <div id="lab3dCanvas" class="w-full h-full cursor-pointer"></div>
+
+        <!-- TOP-LEFT LABSTER HUD (DAY / TIME / PROGRESS / OBJECTIVE) -->
+        <div class="pointer-events-none absolute top-4 left-4 max-w-sm bg-slate-900/85 backdrop-blur-md border border-sky-400/40 rounded-2xl p-3.5 text-white shadow-xl space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-mono text-sky-300 border-b border-slate-700 pb-1">
+            <span>DAY 1 • WET LAB</span>
+            <span id="hudProgressText" class="font-extrabold text-emerald-400">PROGRESS: 0%</span>
+          </div>
+          <p id="hudMissionText" class="text-xs sm:text-sm font-semibold text-slate-100 leading-snug">
+            Click the green <span class="text-emerald-300 font-bold">Gloves Box</span> on the right to wear protective gloves first.
+          </p>
+        </div>
+
+        <!-- TOP-RIGHT: SELECTED TUBE & HELD ITEM INDICATOR -->
+        <div class="pointer-events-none absolute top-4 right-4 flex flex-col items-end gap-2">
+          <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-slate-600 text-xs font-extrabold text-white shadow">
+            Active Tube: <span id="hudActiveTube" class="text-teal-300">Tube 1</span>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-slate-600 text-xs font-bold text-amber-300 shadow">
+            Hand: <span id="hudHandItem">Bare Hand</span>
+          </div>
+        </div>
+
+        <!-- HOVER TOOLTIP FOR 3D OBJECTS -->
+        <div id="hover3dLabel" class="hidden pointer-events-none fixed z-50 px-3 py-1 rounded-lg bg-slate-950/90 text-white text-xs font-extrabold border border-teal-400/60 shadow-lg"></div>
+
+        <!-- BOTTOM-LEFT: LIVE TUBE RESULT CARD -->
+        <div class="absolute bottom-4 left-4 max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 text-white shadow-xl space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="obsTubeTag" class="px-2 py-0.5 rounded bg-clinical-600 text-[11px] font-extrabold">Tube 1</span>
+            <span id="obsContentsText" class="text-[11px] font-mono text-slate-300">Empty</span>
+            <span id="benchResultBadge" class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-slate-700 text-slate-200">Empty</span>
+          </div>
+          <p id="benchObservation" class="text-xs text-slate-200">Click any 3D object on the bench to interact with it.</p>
+        </div>
+
+        <!-- BOTTOM-RIGHT: DIAGNOSIS SUBMISSION PANEL -->
+        <div class="absolute bottom-4 right-4 w-72 sm:w-80 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 text-white shadow-xl space-y-2">
+          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">LabPad • Final Diagnosis</label>
+          <div class="flex gap-1.5">
+            <select id="simDiagnosisSelect" class="flex-1 p-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-white">
+              <option value="">-- Select Diagnosis --</option>
+              <option value="HEM_BIL">Hematuria & Biliuria (Sec. 10)</option>
+              <option value="DKA">Diabetes Mellitus (Gluc + Ket)</option>
+              <option value="NEPHROTIC">Proteinuria / Nephrotic</option>
+              <option value="OBST_JAUNDICE">Obstructive Jaundice (Biliuria)</option>
+              <option value="PURE_GLUC">Glucosuria (Reducing Sugar)</option>
+              <option value="NORMAL">Normal Urine Sample</option>
+            </select>
+            <button onclick="checkSimDiagnosis()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">Submit</button>
+          </div>
+          <p id="simFeedback" class="text-[11px] font-bold hidden p-2 rounded-lg"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="no-print mt-auto py-5 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-eyecare-lightBorder dark:border-eyecare-darkBorder">
+    <p><strong>Biochemistry Urinalysis Complete Reference & Interactive Lab Guide</strong> &bull; Dr. Seif ElDeen Wael Bahgat (Sections 1, 2, 4, 5, 7, 8, 9 & 10)</p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. EYE-COMFORT THEME TOGGLE
+    // =========================================================================
+    const htmlEl = document.documentElement;
+    if (localStorage.getItem('theme') === 'light') {
+      htmlEl.classList.remove('dark');
+    } else {
+      htmlEl.classList.add('dark');
+    }
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      htmlEl.classList.toggle('dark');
+      localStorage.setItem('theme', htmlEl.classList.contains('dark') ? 'dark' : 'light');
+    });
+
+    // =========================================================================
+    // 2. MAIN MENU & 4-PORTAL ROUTING
+    // =========================================================================
+    function openPortal(portalName) {
+      const views = {
+        menu: document.getElementById('mainMenuView'),
+        theory: document.getElementById('theoryPortal'),
+        quizzes: document.getElementById('quizzesPortal'),
+        practical: document.getElementById('practicalPortal'),
+        lab: document.getElementById('labPortal')
+      };
+
+      Object.keys(views).forEach(key => {
+        views[key].classList.toggle('hidden', key !== portalName);
+      });
+
+      const isMenu = portalName === 'menu';
+      document.getElementById('backToMenuBtn').classList.toggle('hidden', isMenu);
+      document.getElementById('topPortalPills').classList.toggle('hidden', isMenu);
+
+      const subtitles = {
+        menu: 'Dr. Seif ElDeen Wael Bahgat • Main Menu',
+        theory: 'Theoretical Explanations (الشرح النظري)',
+        quizzes: 'Quizzes & Clinical Case Challenge (الكويزات)',
+        practical: 'Practical Experiments & Procedures (شرح التجارب العملي)',
+        lab: 'Interactive Virtual Lab & SG Calculator (المختبر التفاعلي)'
+      };
+      document.getElementById('headerSubtitle').textContent = subtitles[portalName] || subtitles.menu;
+
+      document.querySelectorAll('.top-portal-tab').forEach(btn => {
+        btn.classList.toggle('pill-active', btn.dataset.portalBtn === portalName);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 3. SUB-TABS FOR THEORETICAL, PRACTICAL & LAB PORTALS
+    // =========================================================================
+    function selectTheoryTab(tabId) {
+      document.getElementById('theorySearchInput').value = '';
+      document.querySelectorAll('.th-card').forEach(c => c.classList.remove('hidden'));
+      document.querySelectorAll('.th-pane').forEach(p => {
+        p.classList.toggle('hidden', p.id !== tabId);
+      });
+      document.querySelectorAll('.th-tab-btn').forEach(b => {
+        b.classList.toggle('pill-active', b.dataset.thTab === tabId);
+      });
+    }
+    selectTheoryTab('th-intro');
+
+    function filterTheoryCards() {
+      const q = document.getElementById('theorySearchInput').value.trim().toLowerCase();
+      if (!q) {
+        selectTheoryTab('th-intro');
+        return;
+      }
+      document.querySelectorAll('.th-tab-btn').forEach(b => b.classList.remove('pill-active'));
+      document.querySelectorAll('.th-pane').forEach(pane => {
+        let paneMatch = false;
+        pane.querySelectorAll('.th-card').forEach(card => {
+          const match = card.textContent.toLowerCase().includes(q);
+          card.classList.toggle('hidden', !match);
+          if (match) paneMatch = true;
+        });
+        pane.classList.toggle('hidden', !paneMatch);
+      });
+    }
+
+    function selectPracTab(tabId) {
+      document.querySelectorAll('.pr-pane').forEach(p => {
+        p.classList.toggle('hidden', p.id !== tabId);
+      });
+      document.querySelectorAll('.pr-tab-btn').forEach(b => {
+        b.classList.toggle('pill-active', b.dataset.prTab === tabId);
+      });
+    }
+    selectPracTab('pr-instruments');
+
+    function selectLabTool(tool) {
+      document.getElementById('labToolBench').classList.toggle('hidden', tool !== 'bench');
+      document.getElementById('labToolCalc').classList.toggle('hidden', tool !== 'calc');
+      document.querySelectorAll('.lab-sub-btn').forEach(b => {
+        b.classList.toggle('pill-active', b.dataset.labBtn === tool);
+      });
+    }
+
+    // =========================================================================
+    // 4. SG & TOTAL SOLIDS CALCULATOR (APPARATUS TEMP = 84 °F DEFAULT)
+    // =========================================================================
+    function calculateSG() {
+      const obsSG = parseFloat(document.getElementById('calcObsSG').value) || 1.000;
+      const roomTemp = parseFloat(document.getElementById('calcRoomTemp').value) || 25;
+      const appTempRaw = parseFloat(document.getElementById('calcAppTemp').value) || 84;
+      const unit = document.getElementById('calcAppUnit').value;
+
+      const appTempC = unit === 'F' ? (appTempRaw - 32) / 1.8 : appTempRaw;
+      document.getElementById('calcAppCelsiusOut').textContent = `${appTempC.toFixed(2)} °C`;
+
+      const deltaUnits = (roomTemp - appTempC) / 3;
+      const correctedSG = obsSG + (deltaUnits * 0.001);
+      const lastTwoDigits = (correctedSG - 1) * 1000;
+      const totalSolids = Math.max(0, lastTwoDigits * 2.66);
+
+      document.getElementById('calcCorrSGOut').textContent = correctedSG.toFixed(3);
+      document.getElementById('calcStepFormula').textContent =
+        `${obsSG.toFixed(3)} + ((${roomTemp} - ${appTempC.toFixed(2)}) / 3) × 0.001`;
+      document.getElementById('calcTSOut').textContent = `${totalSolids.toFixed(2)} g/L`;
+      document.getElementById('calcTSSub').textContent =
+        `${lastTwoDigits.toFixed(2)} × 2.66 (Normal: up to 50 g/L)`;
+
+      const titleEl = document.getElementById('calcInterpTitle');
+      const descEl = document.getElementById('calcInterpDesc');
+      if (Math.abs(correctedSG - 1.010) < 0.0005) {
+        titleEl.textContent = '1.010 — Check for Isosthenuria';
+        titleEl.className = 'text-base font-extrabold text-amber-600 dark:text-amber-400 mt-1';
+        descEl.textContent = 'If fixed at 1.010, indicates loss of tubular concentrating ability (late Renal Failure).';
+      } else if (correctedSG > 1.030) {
+        titleEl.textContent = 'Hypersthenuria (↑↑ SG > 1.030)';
+        titleEl.className = 'text-base font-extrabold text-rose-600 dark:text-rose-400 mt-1';
+        descEl.textContent = 'Seen in uncontrolled Diabetes Mellitus, Albuminuria, Dehydration, or Congestive Heart Failure.';
+      } else if (correctedSG < 1.005) {
+        titleEl.textContent = 'Hyposthenuria (↓↓ SG < 1.005)';
+        titleEl.className = 'text-base font-extrabold text-sky-600 dark:text-sky-400 mt-1';
+        descEl.textContent = 'Seen in Diabetes Insipidus, diuretics, or excessive fluid intake.';
+      } else {
+        titleEl.textContent = 'Normal Specific Gravity (1.005–1.030)';
+        titleEl.className = 'text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-1';
+        descEl.textContent = totalSolids > 50
+          ? 'SG is normal, though Total Solids exceed 50 g/L.'
+          : 'Both Specific Gravity and Total Solids (≤ 50 g/L) are within normal reference limits.';
+      }
+    }
+
+    function resetSGCalc() {
+      document.getElementById('calcObsSG').value = '1.020';
+      document.getElementById('calcRoomTemp').value = '25';
+      document.getElementById('calcAppTemp').value = '84';
+      document.getElementById('calcAppUnit').value = 'F';
+      calculateSG();
+    }
+    calculateSG();
+
+    // =========================================================================
+    // 5. 3D FIRST-PERSON LABSTER-STYLE WET-LAB ENGINE (THREE.JS)
+    // =========================================================================
+    const simCases = [
+      { id: 'HEM_BIL', title: 'Case #1: Hematuria & Biliuria (Sec. 10)', hex: 0x991b1b, liquidClass: 'bg-red-700', aspect: 'Turbid', odor: 'Uriniferous odor', hasFoam: true, pos: { glucose: false, ketones: false, protein: false, blood: true, bile: true } },
+      { id: 'DKA', title: 'Case #2: Uncontrolled Diabetes Mellitus', hex: 0xfef08a, liquidClass: 'bg-yellow-200', aspect: 'Clear', odor: 'Fruity / Acetone odor', hasFoam: false, pos: { glucose: true, ketones: true, protein: false, blood: false, bile: false } },
+      { id: 'NEPHROTIC', title: 'Case #3: Proteinuria / Nephrotic Syndrome', hex: 0xfcd34d, liquidClass: 'bg-amber-300', aspect: 'Turbid', odor: 'Putrid odor', hasFoam: true, pos: { glucose: false, ketones: false, protein: true, blood: false, bile: false } },
+      { id: 'OBST_JAUNDICE', title: 'Case #4: Obstructive Jaundice', hex: 0x65a30d, liquidClass: 'bg-lime-600', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: true, pos: { glucose: false, ketones: false, protein: false, blood: false, bile: true } },
+      { id: 'PURE_GLUC', title: 'Case #5: Alimentary / Renal Glucosuria', hex: 0xfef9c3, liquidClass: 'bg-yellow-100', aspect: 'Clear', odor: 'Ammoniacal odor', hasFoam: false, pos: { glucose: true, ketones: false, protein: false, blood: false, bile: false } },
+      { id: 'NORMAL', title: 'Case #6: Normal Healthy Urine', hex: 0xfde68a, liquidClass: 'bg-amber-200', aspect: 'Clear', odor: 'Uriniferous odor', hasFoam: false, pos: { glucose: false, ketones: false, protein: false, blood: false, bile: false } }
+    ];
+
+    let currentLabMode = null;
+    let currentSimIdx = 0;
+    let random2Pair = [0, 1];
+    let activeTubeIdx = 0;
+    let tubesState = [];
+    let glovesWorn = false;
+    let heldTool = 'none'; // 'none' | 'pipette_empty' | 'pipette_full'
+    let labProgress = 0;
+
+    // Three.js Globals
+    let scene3d, camera3d, renderer3d, raycaster3d, mouse3d;
+    let interactables3d = [];
+    let tubeLiquidMeshes = [];
+    let tubeRingMeshes = [];
+    let tubePelletMeshes = [];
+    let tubeHighlightRings = [];
+    let beakerLiquidMesh, beakerFoamMesh, handGroup3d, gloveMat3d, flameMesh3d;
+    let lab3dInitialized = false;
+
+    function createEmptyTubes() {
+      return Array.from({ length: 5 }, (_, i) => ({
+        index: i,
+        hasUrine: false,
+        reagents: [],
+        heated: false,
+        liquidHex: 0x000000,
+        fillRatio: 0,
+        ringHex: null,
+        pelletHex: null,
+        observation: 'Empty tube. Pick up Micropipette, draw from Beaker, and dispense into this tube.',
+        badge: 'Empty',
+        badgeType: 'neutral'
+      }));
+    }
+
+    function openCasePicker() {
+      document.getElementById('labModeSelector').classList.add('hidden');
+      document.getElementById('labToolBench').classList.add('hidden');
+      document.getElementById('manualCaseMenu').classList.remove('hidden');
+
+      const grid = document.getElementById('casePickerGrid');
+      grid.innerHTML = simCases.map((c, idx) => `
+        <button type="button" onclick="selectManualCase(${idx})" class="group text-left rounded-2xl bg-eyecare-lightCard dark:bg-eyecare-darkCard border-2 border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:border-clinical-500 p-5 shadow-sm hover:shadow-lg transition-all space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-lg bg-clinical-100 dark:bg-clinical-900/60 text-clinical-800 dark:text-clinical-200 text-xs font-extrabold">Sample #${idx + 1}</span>
+            <span class="w-4 h-4 rounded-full border border-slate-400 ${c.liquidClass}"></span>
+          </div>
+          <h4 class="text-base font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-clinical-500 transition-colors">${c.title}</h4>
+        </button>
+      `).join('');
+    }
+
+    function selectManualCase(idx) {
+      currentLabMode = 'manual';
+      currentSimIdx = idx;
+      enter3DWorkbench(simCases[idx].title, false);
+    }
+
+    function startLabMode(mode) {
+      currentLabMode = mode;
+      if (mode === 'random1') {
+        currentSimIdx = Math.floor(Math.random() * simCases.length);
+        enter3DWorkbench('Random Unknown Sample', false);
+      } else if (mode === 'random2') {
+        const indices = simCases.map((_, i) => i).sort(() => Math.random() - 0.5);
+        random2Pair = [indices[0], indices[1]];
+        currentSimIdx = random2Pair[0];
+        enter3DWorkbench('Random Sample 1 of 2', true);
+      }
+    }
+
+    function enter3DWorkbench(badgeText, showR2) {
+      document.getElementById('labModeSelector').classList.add('hidden');
+      document.getElementById('manualCaseMenu').classList.add('hidden');
+      document.getElementById('labToolBench').classList.remove('hidden');
+      document.getElementById('random2Bar').classList.toggle('hidden', !showR2);
+      document.getElementById('nextRandomBtn').classList.toggle('hidden', currentLabMode === 'manual');
+      document.getElementById('simCaseBadge').textContent = badgeText;
+
+      if (!lab3dInitialized) {
+        init3DLabScene();
+        lab3dInitialized = true;
+      }
+      onResize3D();
+      resetWorkbenchTubes();
+    }
+
+    function backToLabModes() {
+      document.getElementById('labToolBench').classList.add('hidden');
+      document.getElementById('manualCaseMenu').classList.add('hidden');
+      document.getElementById('labModeSelector').classList.remove('hidden');
+    }
+
+    function switchRandom2Slot(slot) {
+      currentSimIdx = random2Pair[slot];
+      document.getElementById('r2Slot0Btn').classList.toggle('pill-active', slot === 0);
+      document.getElementById('r2Slot1Btn').classList.toggle('pill-active', slot === 1);
+      document.getElementById('simCaseBadge').textContent = `Random Sample ${slot + 1} of 2`;
+      resetWorkbenchTubes();
+    }
+
+    function rerollCurrentLabMode() {
+      if (currentLabMode === 'random1') {
+        currentSimIdx = (currentSimIdx + 1 + Math.floor(Math.random() * (simCases.length - 1))) % simCases.length;
+        document.getElementById('simCaseBadge').textContent = 'Random Unknown Sample';
+        resetWorkbenchTubes();
+      } else if (currentLabMode === 'random2') {
+        startLabMode('random2');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // BUILD 3D LABSTER BENCH SCENE (THREE.JS)
+    // -------------------------------------------------------------------------
+    function init3DLabScene() {
+      const container = document.getElementById('lab3dCanvas');
+      scene3d = new THREE.Scene();
+      scene3d.background = new THREE.Color(0x1b2430);
+      scene3d.fog = new THREE.Fog(0x1b2430, 8, 22);
+
+      camera3d = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera3d.position.set(0, 3.6, 5.4);
+      camera3d.lookAt(0, 1.0, -0.4);
+
+      renderer3d = new THREE.WebGLRenderer({ antialias: true });
+      renderer3d.setSize(container.clientWidth, container.clientHeight);
+      renderer3d.shadowMap.enabled = true;
+      container.innerHTML = '';
+      container.appendChild(renderer3d.domElement);
+
+      raycaster3d = new THREE.Raycaster();
+      mouse3d = new THREE.Vector2();
+
+      // Lighting
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.95);
+      scene3d.add(hemi);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(4, 8, 5);
+      dirLight.castShadow = true;
+      scene3d.add(dirLight);
+
+      // Lab Room Wall & Bench Table
+      const wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 12),
+        new THREE.MeshStandardMaterial({ color: 0x263241, roughness: 0.8 })
+      );
+      wall.position.set(0, 4, -4);
+      scene3d.add(wall);
+
+      const bench = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 0.4, 6),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.15 })
+      );
+      bench.position.set(0, -0.2, 0);
+      bench.receiveShadow = true;
+      scene3d.add(bench);
+
+      // Wall Pipette Rack (Center Back like Labster image)
+      const wallBoard = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.08), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
+      wallBoard.position.set(0, 2.5, -3.9);
+      scene3d.add(wallBoard);
+
+      const pipetteGroup = new THREE.Group();
+      const pipBody = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 1.1, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+      const pipPlunger = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      pipPlunger.position.y = 0.62;
+      const pipTip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.45, 16), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 }));
+      pipTip.rotation.x = Math.PI;
+      pipTip.position.y = -0.75;
+      pipetteGroup.add(pipBody, pipPlunger, pipTip);
+      pipetteGroup.position.set(0, 2.4, -3.75);
+      registerInteractable(pipetteGroup, 'pick_pipette', 'Micropipette (Click to Equip)');
+      scene3d.add(pipetteGroup);
+
+      // Green Gloves Box on Right (like Labster image)
+      const glovesBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.38, 0.75),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 })
+      );
+      glovesBox.position.set(3.2, 0.19, 1.5);
+      const gloveStickOut = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.04, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+      );
+      gloveStickOut.position.set(3.2, 0.4, 1.5);
+      registerInteractable(glovesBox, 'wear_gloves', 'Protective Gloves Box (Click to Wear)');
+      scene3d.add(glovesBox, gloveStickOut);
+
+      // Biohazard Red Bin on Back Right
+      const bioBin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 1.15, 0.85),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+      );
+      bioBin.position.set(3.1, 0.58, -1.6);
+      registerInteractable(bioBin, 'empty_tube', 'Biohazard Waste Bin (Click to Empty Active Tube)');
+      scene3d.add(bioBin);
+
+      // Urine Sample Beaker on Left
+      const beakerGroup = new THREE.Group();
+      const beakerGlass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.48, 0.45, 1.15, 24, 1, true),
+        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, roughness: 0.1, side: THREE.DoubleSide })
+      );
+      beakerLiquidMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.44, 0.43, 0.72, 24),
+        new THREE.MeshStandardMaterial({ color: 0x991b1b, transparent: true, opacity: 0.88 })
+      );
+      beakerLiquidMesh.position.y = -0.18;
+      beakerFoamMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.44, 0.44, 0.08, 24),
+        new THREE.MeshStandardMaterial({ color: 0xffffff })
+      );
+      beakerFoamMesh.position.y = 0.21;
+      beakerFoamMesh.visible = false;
+      beakerGroup.add(beakerGlass, beakerLiquidMesh, beakerFoamMesh);
+      beakerGroup.position.set(-2.7, 0.58, 0.7);
+      registerInteractable(beakerGroup, 'beaker', 'Urine Sample Beaker (Draw with Pipette / Click to Shake)');
+      scene3d.add(beakerGroup);
+
+      // Bunsen Burner on Left-Back
+      const burnerGroup = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.15, 20), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.75, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 }));
+      pipe.position.y = 0.4;
+      flameMesh3d = new THREE.Mesh(
+        new THREE.ConeGeometry(0.12, 0.42, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+      );
+      flameMesh3d.position.y = 0.98;
+      burnerGroup.add(base, pipe, flameMesh3d);
+      burnerGroup.position.set(-2.8, 0.08, -1.3);
+      registerInteractable(burnerGroup, 'bunsen', 'Bunsen Burner (Click to Heat Active Tube)');
+      scene3d.add(burnerGroup);
+
+      // Center Rack with 5 Test Tubes
+      const rackBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.7), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+      rackBase.position.set(0, 0.07, 0.5);
+      scene3d.add(rackBase);
+
+      tubeLiquidMeshes = [];
+      tubeRingMeshes = [];
+      tubePelletMeshes = [];
+      tubeHighlightRings = [];
+
+      for (let i = 0; i < 5; i++) {
+        const xPos = (i - 2) * 0.65;
+        const tGroup = new THREE.Group();
+        const glass = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.15, 0.15, 1.25, 20, 1, true),
+          new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+        );
+        const liq = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.135, 0.135, 0.75, 20),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88 })
+        );
+        liq.position.y = -0.24;
+        liq.visible = false;
+
+        const ring = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.138, 0.138, 0.08, 20),
+          new THREE.MeshStandardMaterial({ color: 0x7e22ce })
+        );
+        ring.position.y = 0.12;
+        ring.visible = false;
+
+        const pellet = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.13, 0.12, 0.1, 20),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        );
+        pellet.position.y = -0.56;
+        pellet.visible = false;
+
+        const selRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.21, 0.025, 12, 24),
+          new THREE.MeshBasicMaterial({ color: 0x14b8a6 })
+        );
+        selRing.rotation.x = Math.PI / 2;
+        selRing.position.y = -0.52;
+
+        tGroup.add(glass, liq, ring, pellet, selRing);
+        tGroup.position.set(xPos, 0.72, 0.5);
+        registerInteractable(tGroup, `tube_${i}`, `Test Tube #${i + 1} (Click to Select / Dispense)`);
+        scene3d.add(tGroup);
+
+        tubeLiquidMeshes.push(liq);
+        tubeRingMeshes.push(ring);
+        tubePelletMeshes.push(pellet);
+        tubeHighlightRings.push(selRing);
+      }
+
+      // Upper Shelf with 9 Reagent Bottles
+      const shelfMesh = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.12, 0.75), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+      shelfMesh.position.set(0, 1.9, -2.5);
+      scene3d.add(shelfMesh);
+
+      const bottleSpecs = [
+        { key: 'benedict', name: "Benedict's Reagent", color: 0x0284c7 },
+        { key: 'nh4so4', name: '(NH₄)₂SO₄ Crystals', color: 0xf8fafc },
+        { key: 'nitroprusside', name: 'Na Nitroprusside', color: 0x92400e },
+        { key: 'ammonia', name: 'Ammonia (NH₃)', color: 0x67e8f9 },
+        { key: 'acetic', name: 'Acetic Acid', color: 0xd9f99d },
+        { key: 'ssa', name: 'Sulphosalicylic Acid', color: 0xa5b4fc },
+        { key: 'hno3', name: 'Nitric Acid (HNO₃)', color: 0xfde047 },
+        { key: 'benzidine_h2o2', name: 'Benzidine + H₂O₂', color: 0xf43f5e },
+        { key: 'sulfur', name: 'Sulfur Powder', color: 0xfacc15 }
+      ];
+
+      bottleSpecs.forEach((b, idx) => {
+        const bx = (idx - 4) * 0.76;
+        const bGroup = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.18, 0.55, 16),
+          new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.25 })
+        );
+        const cap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.14, 16),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b })
+        );
+        cap.position.y = 0.34;
+        bGroup.add(body, cap);
+        bGroup.position.set(bx, 2.24, -2.5);
+        registerInteractable(bGroup, `reagent_${b.key}`, `${b.name} (Click to Add to Active Tube)`);
+        scene3d.add(bGroup);
+      });
+
+      // First-Person Hand Model (Follows Mouse like Labster!)
+      handGroup3d = new THREE.Group();
+      gloveMat3d = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5 }); // Bare skin initially
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.42), gloveMat3d);
+      handGroup3d.add(palm);
+      for (let f = -1.5; f <= 1.5; f += 1) {
+        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.28, 10), gloveMat3d);
+        finger.rotation.x = Math.PI / 2.3;
+        finger.position.set(f * 0.075, 0.02, -0.3);
+        handGroup3d.add(finger);
+      }
+      handGroup3d.position.set(1.2, 1.3, 3.2);
+      scene3d.add(handGroup3d);
+
+      // Events
+      const dom = renderer3d.domElement;
+      dom.addEventListener('mousemove', onMouseMove3D);
+      dom.addEventListener('click', onClick3D);
+      window.addEventListener('resize', onResize3D);
+
+      animate3D();
+    }
+
+    function registerInteractable(obj3d, action, label) {
+      obj3d.traverse(child => {
+        if (child.isMesh) {
+          child.userData = { action, label };
+          interactables3d.push(child);
+        }
+      });
+    }
+
+    function onResize3D() {
+      const container = document.getElementById('lab3dCanvas');
+      if (!renderer3d || !container || container.clientWidth === 0) return;
+      camera3d.aspect = container.clientWidth / container.clientHeight;
+      camera3d.updateProjectionMatrix();
+      renderer3d.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function onMouseMove3D(e) {
+      const rect = renderer3d.domElement.getBoundingClientRect();
+      mouse3d.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse3d.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      if (handGroup3d) {
+        handGroup3d.position.x = mouse3d.x * 2.2 + 0.6;
+        handGroup3d.position.y = Math.max(0.4, mouse3d.y * 1.4 + 1.4);
+      }
+
+      raycaster3d.setFromCamera(mouse3d, camera3d);
+      const hits = raycaster3d.intersectObjects(interactables3d);
+      const tooltip = document.getElementById('hover3dLabel');
+      if (hits.length > 0) {
+        tooltip.textContent = hits[0].object.userData.label;
+        tooltip.style.left = `${e.clientX + 14}px`;
+        tooltip.style.top = `${e.clientY - 12}px`;
+        tooltip.classList.remove('hidden');
+      } else {
+        tooltip.classList.add('hidden');
+      }
+    }
+
+    function onClick3D() {
+      raycaster3d.setFromCamera(mouse3d, camera3d);
+      const hits = raycaster3d.intersectObjects(interactables3d);
+      if (hits.length === 0) return;
+
+      const action = hits[0].object.userData.action;
+
+      if (action === 'wear_gloves') {
+        glovesWorn = true;
+        gloveMat3d.color.setHex(0x38bdf8); // Blue Nitrile Lab Gloves!
+        labProgress = Math.max(labProgress, 20);
+        updateHUD('Gloves equipped! Now click the Micropipette on the back wall rack.');
+        return;
+      }
+
+      if (!glovesWorn) {
+        updateHUD('Safety Rule: Wear protective gloves from the green Gloves Box first!');
+        return;
+      }
+
+      if (action === 'pick_pipette') {
+        heldTool = 'pipette_empty';
+        labProgress = Math.max(labProgress, 35);
+        updateHUD('Micropipette equipped! Click the Urine Sample Beaker on the left to draw sample.');
+      } else if (action === 'beaker') {
+        if (heldTool === 'pipette_empty' || heldTool === 'pipette_full') {
+          heldTool = 'pipette_full';
+          labProgress = Math.max(labProgress, 50);
+          updateHUD('Urine drawn into pipette! Click any Test Tube (1–5) to dispense.');
+        } else {
+          // Shake beaker to inspect foam
+          const c = simCases[currentSimIdx];
+          beakerFoamMesh.visible = c.hasFoam;
+          document.getElementById('benchObservation').textContent = `Beaker shaken (${c.odor}). Equip Micropipette to transfer urine.`;
+        }
+      } else if (action.startsWith('tube_')) {
+        const idx = parseInt(action.split('_')[1], 10);
+        activeTubeIdx = idx;
+        if (heldTool === 'pipette_full') {
+          tubesState[idx].hasUrine = true;
+          tubesState[idx].liquidHex = simCases[currentSimIdx].hex;
+          heldTool = 'pipette_empty';
+          labProgress = Math.max(labProgress, 65);
+          evaluateTubeReaction(tubesState[idx]);
+          updateHUD('Urine dispensed! Click any Reagent bottle on the shelf or Bunsen Burner.');
+        } else {
+          updateHUD(`Selected Tube ${idx + 1}. Click any Reagent bottle on the shelf to test.`);
+        }
+        sync3DTubes();
+      } else if (action.startsWith('reagent_')) {
+        const key = action.replace('reagent_', '');
+        const t = tubesState[activeTubeIdx];
+        if (!t.reagents.includes(key)) t.reagents.push(key);
+        labProgress = Math.max(labProgress, 85);
+        evaluateTubeReaction(t);
+        sync3DTubes();
+      } else if (action === 'bunsen') {
+        const t = tubesState[activeTubeIdx];
+        t.heated = true;
+        labProgress = Math.max(labProgress, 90);
+        evaluateTubeReaction(t);
+        sync3DTubes();
+      } else if (action === 'empty_tube') {
+        tubesState[activeTubeIdx] = createEmptyTubes()[activeTubeIdx];
+        sync3DTubes();
+      }
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (flameMesh3d) {
+        flameMesh3d.scale.y = 0.9 + Math.sin(Date.now() * 0.02) * 0.15;
+      }
+      if (renderer3d && scene3d && camera3d) {
+        renderer3d.render(scene3d, camera3d);
+      }
+    }
+
+    function updateHUD(msg) {
+      document.getElementById('hudMissionText').textContent = msg;
+      document.getElementById('hudProgressText').textContent = `PROGRESS: ${labProgress}%`;
+      const handLabels = { none: glovesWorn ? 'Gloved Hand' : 'Bare Hand', pipette_empty: 'Micropipette (Empty)', pipette_full: 'Micropipette (Filled)' };
+      document.getElementById('hudHandItem').textContent = handLabels[heldTool];
+    }
+
+    function resetWorkbenchTubes() {
+      tubesState = createEmptyTubes();
+      activeTubeIdx = 0;
+      heldTool = 'none';
+      if (beakerLiquidMesh) beakerLiquidMesh.material.color.setHex(simCases[currentSimIdx].hex);
+      if (beakerFoamMesh) beakerFoamMesh.visible = false;
+      updateHUD(glovesWorn ? 'Pick up the Micropipette to draw urine from the Beaker.' : 'Click the green Gloves Box on the right to wear protective gloves first.');
+      sync3DTubes();
+    }
+
+    function evaluateTubeReaction(t) {
+      const c = simCases[currentSimIdx];
+      const r = t.reagents;
+      t.ringHex = null;
+      t.pelletHex = null;
+
+      if (!t.hasUrine) {
+        t.observation = 'Empty tube. Equip Micropipette, draw from Beaker, then click this tube.';
+        t.badge = 'Empty';
+        t.badgeType = 'neutral';
+        return;
+      }
+
+      if (r.includes('benedict')) {
+        if (!t.heated) {
+          t.liquidHex = 0x0284c7;
+          t.observation = 'Benedict\'s added. Click the Bunsen Burner on the left to heat!';
+          t.badge = 'Needs Heat';
+          t.badgeType = 'warn';
+        } else if (c.pos.glucose) {
+          t.liquidHex = 0xb91c1c;
+          t.pelletHex = 0xf97316;
+          t.observation = 'Brick-red precipitate formed upon heating! (+ve Reducing Sugar)';
+          t.badge = '+ve Glucose';
+          t.badgeType = 'pos';
+        } else {
+          t.liquidHex = 0x0284c7;
+          t.observation = 'Remained clear blue after heating. (-ve Reducing Sugar)';
+          t.badge = '-ve Glucose';
+          t.badgeType = 'neg';
+        }
+        return;
+      }
+
+      if (r.includes('nh4so4') || r.includes('nitroprusside') || r.includes('ammonia')) {
+        const hasAll3 = r.includes('nh4so4') && r.includes('nitroprusside') && r.includes('ammonia');
+        if (!hasAll3) {
+          t.observation = 'Rothera\'s Test: Add (NH₄)₂SO₄ + Na Nitroprusside + Ammonia.';
+          t.badge = 'Incomplete';
+          t.badgeType = 'warn';
+        } else if (c.pos.ketones) {
+          t.ringHex = 0x7e22ce;
+          t.observation = 'Purple/violet ring formed at the junction! (+ve Ketones)';
+          t.badge = '+ve Ketones';
+          t.badgeType = 'pos';
+        } else {
+          t.observation = 'No purple ring formed. (-ve Ketones)';
+          t.badge = '-ve Ketones';
+          t.badgeType = 'neg';
+        }
+        return;
+      }
+
+      if (r.includes('hno3')) {
+        if (c.pos.protein) {
+          t.ringHex = 0xffffff;
+          t.observation = 'White ring formed at Nitric acid junction! (+ve Albumin)';
+          t.badge = '+ve Albumin';
+          t.badgeType = 'pos';
+        } else {
+          t.observation = 'No white ring at junction. (-ve Albumin)';
+          t.badge = '-ve Albumin';
+          t.badgeType = 'neg';
+        }
+        return;
+      }
+
+      if (r.includes('ssa')) {
+        if (c.pos.protein) {
+          t.liquidHex = 0xf1f5f9;
+          t.observation = 'Dense white turbidity formed! (+ve Albumin)';
+          t.badge = '+ve Albumin';
+          t.badgeType = 'pos';
+        } else {
+          t.observation = 'Solution remained clear. (-ve Albumin)';
+          t.badge = '-ve Albumin';
+          t.badgeType = 'neg';
+        }
+        return;
+      }
+
+      if (r.includes('benzidine_h2o2')) {
+        if (c.pos.blood) {
+          t.liquidHex = 0x1e3a8a;
+          t.observation = 'Deep Blue color developed! (+ve Blood / Hematuria)';
+          t.badge = '+ve Blood';
+          t.badgeType = 'pos';
+        } else {
+          t.observation = 'No blue color developed. (-ve Blood)';
+          t.badge = '-ve Blood';
+          t.badgeType = 'neg';
+        }
+        return;
+      }
+
+      if (r.includes('sulfur')) {
+        if (c.pos.bile) {
+          t.pelletHex = 0xfacc15;
+          t.observation = 'Sulfur powder sank to the bottom! (+ve Bile Salts / Biliuria)';
+          t.badge = '+ve Bile';
+          t.badgeType = 'pos';
+        } else {
+          t.ringHex = 0xfacc15;
+          t.observation = 'Sulfur powder remained floating on top. (-ve Bile Salts)';
+          t.badge = '-ve Bile';
+          t.badgeType = 'neg';
+        }
+        return;
+      }
+
+      if (t.heated) {
+        if (c.pos.protein) {
+          t.ringHex = 0xffffff;
+          t.observation = r.includes('acetic') ? 'White coagulum persisted after Acetic Acid! (+ve Protein)' : 'White coagulum formed on boiling! Add Acetic Acid to confirm.';
+          t.badge = r.includes('acetic') ? '+ve Protein' : 'Add Acetic';
+          t.badgeType = r.includes('acetic') ? 'pos' : 'warn';
+        } else {
+          t.observation = 'No white coagulum formed on boiling. (-ve Protein)';
+          t.badge = '-ve Protein';
+          t.badgeType = 'neg';
+        }
+        return;
+      }
+
+      t.observation = 'Urine in tube. Click any Reagent bottle on the upper shelf or Bunsen Burner.';
+      t.badge = 'Ready';
+      t.badgeType = 'neutral';
+    }
+
+    function sync3DTubes() {
+      if (tubeLiquidMeshes.length === 5) {
+        tubesState.forEach((t, i) => {
+          tubeHighlightRings[i].visible = (i === activeTubeIdx);
+          tubeLiquidMeshes[i].visible = t.hasUrine;
+          if (t.hasUrine) tubeLiquidMeshes[i].material.color.setHex(t.liquidHex);
+          tubeRingMeshes[i].visible = !!t.ringHex;
+          if (t.ringHex) tubeRingMeshes[i].material.color.setHex(t.ringHex);
+          tubePelletMeshes[i].visible = !!t.pelletHex;
+          if (t.pelletHex) tubePelletMeshes[i].material.color.setHex(t.pelletHex);
+        });
+      }
+
+      const activeT = tubesState[activeTubeIdx];
+      document.getElementById('hudActiveTube').textContent = `Tube ${activeTubeIdx + 1}`;
+      document.getElementById('obsTubeTag').textContent = `Tube ${activeTubeIdx + 1}`;
+      const contents = [];
+      if (activeT.hasUrine) contents.push('Urine');
+      activeT.reagents.forEach(k => contents.push(k));
+      if (activeT.heated) contents.push('Heated');
+      document.getElementById('obsContentsText').textContent = contents.length ? contents.join(' + ') : 'Empty';
+      document.getElementById('benchObservation').textContent = activeT.observation;
+
+      const badge = document.getElementById('benchResultBadge');
+      badge.textContent = activeT.badge;
+      const styles = { neutral: 'bg-slate-700 text-slate-200', warn: 'bg-amber-500 text-slate-950', pos: 'bg-rose-600 text-white', neg: 'bg-emerald-600 text-white' };
+      badge.className = `px-2 py-0.5 rounded text-[11px] font-extrabold ${styles[activeT.badgeType]}`;
+    }
+
+    function checkSimDiagnosis() {
+      const val = document.getElementById('simDiagnosisSelect').value;
+      const fb = document.getElementById('simFeedback');
+      fb.classList.remove('hidden');
+      if (!val) {
+        fb.textContent = 'Select a diagnosis first.';
+        fb.className = 'text-[11px] font-bold p-2 rounded-lg bg-amber-500/20 text-amber-200';
+        return;
+      }
+      if (val === simCases[currentSimIdx].id) {
+        labProgress = 100;
+        updateHUD('Mission Complete! Diagnosis verified accurately.');
+        fb.textContent = 'Correct! Clinical diagnosis verified.';
+        fb.className = 'text-[11px] font-bold p-2 rounded-lg bg-emerald-500/25 text-emerald-200';
+      } else {
+        fb.textContent = 'Incorrect — test the urine sample in the 3D tubes first.';
+        fb.className = 'text-[11px] font-bold p-2 rounded-lg bg-rose-500/25 text-rose-200';
+      }
+    }
+
+    tubesState = createEmptyTubes();
+
+    // =========================================================================
+    // 6. QUIZZES PORTAL (10 QUESTIONS WITH CATEGORY FILTER)
+    // =========================================================================
+    const quizQuestions = [
+      {
+        cat: 'THEORY',
+        q: '1. What is Long\'s coefficient used to calculate Total Solids from Corrected Specific Gravity?',
+        opts: ['1.80', '2.66', '3.00', '1.010'],
+        ans: 1,
+        exp: 'Total Solids = Corrected SG (last two digits) × 2.66 (Long\'s coefficient). Normal level is up to 50 g/L.'
+      },
+      {
+        cat: 'PRACTICAL',
+        q: '2. Which ketone body is NOT detected by Rothera\'s test or standard nitroprusside dipsticks?',
+        opts: ['Acetone', 'Acetoacetic acid', 'β-hydroxybutyric acid', 'All are detected equally'],
+        ans: 2,
+        exp: 'Nitroprusside reacts with acetone and acetoacetic acid to give a violet/purple ring, but does NOT react with β-hydroxybutyric acid.'
+      },
+      {
+        cat: 'PRACTICAL',
+        q: '3. During the Heat Coagulation test, a white coagulum forms on boiling but disappears when acetic acid is added. What does this indicate?',
+        opts: ['True Albuminuria', 'Bence-Jones proteinuria', 'Ca phosphate or Mg phosphate precipitation (False Positive)', 'Glucosuria'],
+        ans: 2,
+        exp: 'If acetic acid dissolves the coagulum, it is due to Ca phosphate or Mg phosphate rather than protein.'
+      },
+      {
+        cat: 'THEORY',
+        q: '4. What is the characteristic thermal behavior of Bence-Jones proteins seen in Multiple Myeloma?',
+        opts: ['Precipitate at 100°C only', 'Precipitate at 60°C, dissolve at 100°C, and re-precipitate on cooling', 'Dissolve at 60°C and precipitate at 100°C', 'Form a blue color with H2O2'],
+        ans: 1,
+        exp: 'Bence-Jones abnormal globulins precipitate at 60°C, dissolve upon boiling at 100°C, and precipitate again upon cooling.'
+      },
+      {
+        cat: 'THEORY',
+        q: '5. A urine sample has a fixed Specific Gravity of 1.010 (Isosthenuria). What does this signify?',
+        opts: ['Uncontrolled Diabetes Mellitus', 'Loss of concentrating ability of renal tubules in late Renal Failure', 'Excessive water intake', 'Obstructive jaundice'],
+        ans: 1,
+        exp: 'Isosthenuria (fixed SG at 1.010) indicates severe tubular damage and loss of concentrating/diluting ability in late stages of renal failure.'
+      },
+      {
+        cat: 'PRACTICAL',
+        q: '6. Why does sulfur powder sink to the bottom of the tube in Hay\'s Sulfur test during Biliuria?',
+        opts: ['Bilirubin increases urine density', 'Bile salts lower the surface tension of urine', 'Sulfur reacts chemically with urobilinogen', 'Albumin pulls sulfur downward'],
+        ans: 1,
+        exp: 'Bile salts are surface-active agents that lower the surface tension of urine, causing sprinkled sulfur powder to sink.'
+      },
+      {
+        cat: 'THEORY',
+        q: '7. Which type of jaundice presents with high direct bilirubin, positive urine bilirubin, ABSENT urine urobilinogen, and clay-colored stool?',
+        opts: ['Hemolytic jaundice', 'Hepatic jaundice', 'Obstructive jaundice', 'Physiological neonatal jaundice'],
+        ans: 2,
+        exp: 'In obstructive jaundice, bile cannot enter the intestine, so no urobilinogen or stercobilin (clay-colored stool) is formed, while conjugated bilirubin regurgitates into blood and urine.'
+      },
+      {
+        cat: 'PRACTICAL',
+        q: '8. What causes a false-negative result on a glucose oxidase urine dipstick?',
+        opts: ['Bleach (NaOCl) contamination', 'Hydrogen peroxide residue', 'High concentrations of ascorbic acid (Vitamin C) or cold urine', 'Alkaline urine pH'],
+        ans: 2,
+        exp: 'High Vitamin C (ascorbic acid), refrigerated/cold urine, expired strips, or high SG cause false-negative dipstick glucose readings.'
+      },
+      {
+        cat: 'THEORY',
+        q: '9. What is the normal renal threshold for glucose in blood above which glucosuria occurs?',
+        opts: ['70 – 100 mg/dl', '160 – 180 mg/dl', '250 – 300 mg/dl', '20 – 200 mg/day'],
+        ans: 1,
+        exp: 'Glucosuria occurs when blood glucose exceeds the renal threshold of 160–180 mg/dl.'
+      },
+      {
+        cat: 'PRACTICAL',
+        q: '10. In the Section 10 Clinical Urine Report, Benzidine test gave a Blue color and Hay\'s Sulfur test showed sulfur sinking, while Benedict, Rothera, and Heat Coagulation were negative. What is the diagnosis?',
+        opts: ['Glucosuria and Ketonuria', 'Hematuria and Biliuria', 'Albuminuria and Ketonuria', 'Hemoglobinuria and Glucosuria'],
+        ans: 1,
+        exp: 'Blue color in Benzidine (+ve Blood) + Sinking sulfur in Hay\'s test (+ve Bile salts) = Hematuria and Biliuria.'
+      },
+      {
+        cat: 'THEORY',
+        q: '11. A urine sample has an Observed Specific Gravity of 1.020 at a Room Temp of 25 °C using a urinometer calibrated at 84 °F (28.89 °C). What is the Corrected Specific Gravity?',
+        opts: ['1.021', '1.019', '1.024', '1.015'],
+        ans: 1,
+        exp: 'Apparatus Temp = (84 - 32) / 1.8 = 28.89 °C. Corrected SG = 1.020 + ((25 - 28.89) / 3) × 0.001 = 1.0187 ≈ 1.019.'
+      }
+    ];
+
+    let quizAnswers = {};
+    let activeQuizCat = 'ALL';
+
+    function filterQuizCategory(cat) {
+      activeQuizCat = cat;
+      document.querySelectorAll('.qcat-btn').forEach(btn => {
+        btn.classList.toggle('pill-active', btn.dataset.qcat === cat);
+      });
+      renderQuizCards();
+    }
+
+    function renderQuiz() {
+      quizAnswers = {};
+      updateScore();
+      renderQuizCards();
+    }
+
+    function renderQuizCards() {
+      const container = document.getElementById('quizContainer');
+      const filtered = quizQuestions
+        .map((item, idx) => ({ ...item, origIdx: idx }))
+        .filter(item => activeQuizCat === 'ALL' || item.cat === activeQuizCat);
+
+      container.innerHTML = filtered.map(item => {
+        const qIdx = item.origIdx;
+        const answered = quizAnswers[qIdx] !== undefined;
+        return `
+          <div class="bg-eyecare-lightCard dark:bg-eyecare-darkCard rounded-2xl p-5 border border-eyecare-lightBorder dark:border-eyecare-darkBorder shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${item.cat === 'THEORY' ? 'bg-clinical-100 dark:bg-clinical-900 text-clinical-800 dark:text-clinical-200' : 'bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200'}">${item.cat}</span>
+            </div>
+            <p class="text-sm font-bold text-slate-900 dark:text-slate-100">${item.q}</p>
+            <div class="space-y-1.5">
+              ${item.opts.map((opt, oIdx) => {
+                let cls = 'w-full text-left px-3.5 py-2 rounded-xl text-xs font-medium border border-eyecare-lightBorder dark:border-eyecare-darkBorder hover:bg-eyecare-lightBg dark:hover:bg-eyecare-darkElevated transition';
+                if (answered) {
+                  if (oIdx === item.ans) {
+                    cls = 'w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-emerald-100/70 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200';
+                  } else if (oIdx === quizAnswers[qIdx]) {
+                    cls = 'w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-500 bg-rose-100/70 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200';
+                  }
+                }
+                return `<button ${answered ? 'disabled' : ''} onclick="selectQuizOption(${qIdx}, ${oIdx})" class="${cls}">${opt}</button>`;
+              }).join('')}
+            </div>
+            <p class="${answered ? '' : 'hidden'} text-xs p-2.5 rounded-xl bg-eyecare-lightBg dark:bg-eyecare-darkElevated text-slate-700 dark:text-slate-300">${item.exp}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectQuizOption(qIdx, oIdx) {
+      if (quizAnswers[qIdx] !== undefined) return;
+      quizAnswers[qIdx] = oIdx;
+      updateScore();
+      renderQuizCards();
+    }
+
+    function updateScore() {
+      let score = 0;
+      Object.keys(quizAnswers).forEach(k => {
+        if (quizAnswers[k] === quizQuestions[k].ans) score++;
+      });
+      document.getElementById('quizScoreBadge').textContent = `Score: ${score} / ${quizQuestions.length}`;
+    }
+
+    renderQuiz();
+    openPortal('menu');
+  </script>
+</body>
+</html>
