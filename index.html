@@ -1067,21 +1067,25 @@
         <!-- HOVER / DRAG TOOLTIP -->
         <div id="hover3dLabel" class="hidden pointer-events-none fixed z-50 px-3 py-1 rounded-lg bg-slate-950/95 text-white text-xs font-extrabold border border-teal-400/60 shadow-lg"></div>
 
-        <!-- BOTTOM-LEFT: LIVE TUBE RESULT CARD -->
-        <div class="absolute bottom-4 left-4 max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 text-white shadow-xl space-y-1">
-          <div class="flex items-center gap-2">
-            <span id="obsTubeTag" class="px-2 py-0.5 rounded bg-clinical-600 text-[11px] font-extrabold">Tube 1</span>
-            <span id="obsContentsText" class="text-[11px] font-mono text-slate-300">Empty</span>
-            <span id="benchResultBadge" class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-slate-700 text-slate-200">Empty</span>
-          </div>
-          <p id="benchObservation" class="text-xs text-slate-200">Click any 3D object on the bench to interact with it.</p>
         </div>
 
-        <!-- BOTTOM-RIGHT: DIAGNOSIS SUBMISSION PANEL -->
-        <div class="absolute bottom-4 right-4 w-72 sm:w-80 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 text-white shadow-xl space-y-2">
+      <!-- BELOW SIMULATION SCREEN: TUBE RESULT & DIAGNOSIS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+        <!-- LIVE TUBE RESULT CARD -->
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 text-white shadow-lg space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span id="obsTubeTag" class="px-2.5 py-0.5 rounded bg-clinical-600 text-xs font-extrabold">Tube 1</span>
+            <span id="obsContentsText" class="text-xs font-mono text-slate-300">Empty</span>
+            <span id="benchResultBadge" class="px-2.5 py-0.5 rounded text-xs font-extrabold bg-slate-700 text-slate-200">Empty</span>
+          </div>
+          <p id="benchObservation" class="text-xs sm:text-sm text-slate-200">Click any 3D object on the bench to interact with it.</p>
+        </div>
+
+        <!-- DIAGNOSIS SUBMISSION PANEL -->
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 text-white shadow-lg space-y-2.5">
           <div class="flex items-center justify-between">
-            <label class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">LabPad • Diagnosis</label>
-            <span id="diagModeHint" class="text-[10px] text-slate-400">Select finding(s)</span>
+            <label class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">LabPad • Diagnosis</label>
+            <span id="diagModeHint" class="text-xs text-slate-400">Select finding(s)</span>
           </div>
           <div id="diagPillsContainer" class="flex flex-wrap gap-1.5">
             <button type="button" data-diag="glucose" onclick="toggleDiagOption('glucose')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition">Glucosuria</button>
@@ -1091,9 +1095,10 @@
             <button type="button" data-diag="bile" onclick="toggleDiagOption('bile')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-indigo-400 transition">Biliuria</button>
             <button type="button" data-diag="normal" onclick="toggleDiagOption('normal')" class="diag-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-emerald-400 transition">Normal</button>
           </div>
-          <button onclick="checkSimDiagnosis()" class="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">Submit Diagnosis</button>
-          <p id="simFeedback" class="text-[11px] font-bold hidden p-2 rounded-lg"></p>
+          <button onclick="checkSimDiagnosis()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">Submit Diagnosis</button>
+          <p id="simFeedback" class="text-xs font-bold hidden p-2 rounded-lg"></p>
         </div>
+      </div>
     </div>
   </section>
 
@@ -1473,9 +1478,9 @@
       scene3d.background = new THREE.Color(0x0f172a);
       scene3d.fog = new THREE.FogExp2(0x0f172a, 0.045);
 
-      camera3d = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera3d.position.set(0, 3.65, 5.75);
-      camera3d.lookAt(0, 1.15, -0.55);
+      camera3d = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera3d.position.set(0, 3.85, 6.85);
+      camera3d.lookAt(0, 1.15, -0.45);
 
       renderer3d = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1535,7 +1540,7 @@
         new THREE.CylinderGeometry(0.32, 0.38, 0.08, 24),
         new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.3 })
       );
-      pipStand.position.set(2.85, 0.04, 0.65);
+      pipStand.position.set(2.35, 0.04, 0.65);
       scene3d.add(pipStand);
 
       pipetteGroup3d = new THREE.Group();
@@ -1586,7 +1591,7 @@
         baseY: 1.05,
         label: 'Micropipette (2 ml)'
       };
-      pipetteGroup3d.position.set(2.85, 1.05, 0.65);
+      pipetteGroup3d.position.set(2.35, 1.05, 0.65);
       registerClickable3D(pipetteGroup3d);
       scene3d.add(pipetteGroup3d);
 
@@ -1970,7 +1975,7 @@
       let willFormPellet = false;
 
       if (t.reagents.includes('benedict') && c.pos.glucose) {
-        targetColor = new THREE.Color(0xb91c1c); // Gradual Blue -> Green -> Orange -> Brick Red
+        targetColor = new THREE.Color(0xf97316); // Orange color for positive Benedict's test
         willFormPellet = true;
       } else if (t.reagents.length === 0 && c.pos.protein) {
         willFormFoam = true; // Gradual white coagulum/foam on top
@@ -2255,9 +2260,9 @@
           t.badge = 'Click Fire';
           t.badgeType = 'warn';
         } else if (c.pos.glucose) {
-          t.liquidHex = 0xb91c1c;
-          t.pelletHex = 0xf97316;
-          t.observation = 'Orange/Red ppt (+ve Glucosuria).';
+          t.liquidHex = 0xf97316;
+          t.pelletHex = 0xfb923c;
+          t.observation = 'Orange precipitate (+ve Glucosuria).';
           t.badge = '+ve Glucosuria';
           t.badgeType = 'pos';
         } else {
