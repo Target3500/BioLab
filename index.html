@@ -1295,6 +1295,16 @@
     let currentLabMode = null;
     let currentSimIdx = 0;
     let random2Pair = [0, 1];
+    
+    let combinedRandom2Case = null;
+
+    function getActiveSimCase() {
+	  if (currentLabMode === 'random2' && combinedRandom2Case) {
+		return combinedRandom2Case;
+	  }
+	  return simCases[currentSimIdx];
+	}
+    
     let activeTubeIdx = 0;
     let tubesState = [];
     let selectedTool = 'none';
@@ -1360,14 +1370,33 @@
 
     function startLabMode(mode) {
       currentLabMode = mode;
+      combinedRandom2Case = null;
       if (mode === 'random1') {
         currentSimIdx = Math.floor(Math.random() * simCases.length);
         enter3DWorkbench('Random Unknown Sample', false);
       } else if (mode === 'random2') {
-        const indices = simCases.map((_, i) => i).sort(() => Math.random() - 0.5);
-        random2Pair = [indices[0], indices[1]];
-        currentSimIdx = random2Pair[0];
-        enter3DWorkbench('Random Sample 1 of 2', true);
+        const abnormalIndices = simCases
+          .map((_, i) => i)
+          .filter(i => simCases[i].id !== 'NORMAL');
+        for (let i = abnormalIndices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [abnormalIndices[i], abnormalIndices[j]] = [abnormalIndices[j], abnormalIndices[i]];
+        }
+        const c1 = simCases[abnormalIndices[0]];
+        const c2 = simCases[abnormalIndices[1]];
+        combinedRandom2Case = {
+          id: `${c1.id}_${c2.id}`,
+          title: `Combined Sample (${c1.id} + ${c2.id})`,
+          hex: 0xf8fafc,
+          pos: {
+            glucose: Boolean(c1.pos.glucose || c2.pos.glucose),
+            ketones: Boolean(c1.pos.ketones || c2.pos.ketones),
+            protein: Boolean(c1.pos.protein || c2.pos.protein),
+            blood: Boolean(c1.pos.blood || c2.pos.blood),
+            bile: Boolean(c1.pos.bile || c2.pos.bile)
+          }
+        };
+        enter3DWorkbench('Combined 2-Case Sample', false);
       }
     }
 
@@ -2054,7 +2083,7 @@
       }
       if (heatingAnim) return;
 
-      const c = simCases[currentSimIdx];
+      const c = getActiveSimCase();
       const startColor = new THREE.Color(t.liquidHex);
       let targetColor = startColor.clone();
       let willFormFoam = false;
@@ -2144,7 +2173,7 @@
 
       // 4. Urine Sample Beaker
       if (type === 'beaker') {
-        const c = simCases[currentSimIdx];
+        const c = getActiveSimCase();
         if (selectedTool === 'pipette') {
           pipetteHasSample = true;
           pipetteTipLiquidMesh.visible = true;
@@ -2166,10 +2195,10 @@
         if (selectedTool === 'pipette') {
           if (pipetteHasSample) {
             t.hasUrine = true;
-            t.liquidHex = simCases[currentSimIdx].hex;
+            t.liquidHex = getActiveSimCase().hex;
             pipetteHasSample = false;
             pipetteTipLiquidMesh.visible = false;
-            spawnDroplets(tubeGroups3d[idx].position.x, simCases[currentSimIdx].hex);
+            spawnDroplets(tubeGroups3d[idx].position.x, getActiveSimCase().hex);
             evaluateTubeReaction(t);
             setSelectedTool('none');
           } else {
@@ -2318,13 +2347,13 @@
         });
       }
       if (pipetteTipLiquidMesh) pipetteTipLiquidMesh.visible = false;
-      if (beakerLiquidMesh) beakerLiquidMesh.material.color.setHex(simCases[currentSimIdx].hex);
+      if (beakerLiquidMesh) beakerLiquidMesh.material.color.setHex(getActiveSimCase().hex);
       if (beakerFoamMesh) beakerFoamMesh.visible = false;
       sync3DTubes();
     }
 
     function evaluateTubeReaction(t) {
-      const c = simCases[currentSimIdx];
+      const c = getActiveSimCase();
       const r = t.reagents;
       t.ringHex = null;
       t.pelletHex = null;
@@ -2449,7 +2478,6 @@
           const showPelletNow = Boolean(t.pelletHex) || Boolean(heatingAnim && heatingAnim.tubeIndex === i && heatingAnim.willFormPellet);
           tubePelletMeshes[i].visible = showPelletNow;
           if (t.pelletHex) tubePelletMeshes[i].material.color.setHex(t.pelletHex);
-          if (t.pelletHex) tubePelletMeshes[i].material.color.setHex(t.pelletHex);
         });
       }
 
@@ -2524,7 +2552,7 @@
         return;
       }
 
-      const pos = simCases[currentSimIdx].pos;
+      const pos = getActiveSimCase().pos;
       const expected = Object.keys(pos).filter(k => pos[k]);
       const isNormalSample = expected.length === 0;
 
