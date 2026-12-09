@@ -1059,7 +1059,7 @@
       <!-- 3D CANVAS VIEWPORT + LABSTER HUD OVERLAY -->
       <div id="lab3dWrapper" class="relative w-full h-[560px] sm:h-[620px] rounded-3xl overflow-hidden border-2 border-slate-400 dark:border-slate-700 shadow-2xl bg-[#10161d] select-none">
         <!-- Three.js 3D Scene Container -->
-        <div id="lab3dCanvas" style="touch-action: none;" class="w-full h-full cursor-pointer"></div>
+        <div id="lab3dCanvas" style="touch-action: pan-y;" class="w-full h-full cursor-pointer"></div>
 
         <!-- SELECTED TOOL / REAGENT CLEAR BANNER (ALWAYS CRISP ON MOBILE) -->
         <div id="selectedToolHud" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-slate-950/90 border-2 border-sky-400 text-white text-xs sm:text-sm font-extrabold shadow-xl whitespace-nowrap">
@@ -1918,8 +1918,21 @@
       });
 
       const dom = renderer3d.domElement;
-      dom.addEventListener('pointerdown', onPointerClick3D);
-      dom.addEventListener('pointermove', onPointerHover3D);
+    dom.style.touchAction = 'pan-y';
+    let dragStartX = 0, dragStartY = 0, lastScrollY = 0, isScrollingPage = false;
+    dom.addEventListener('pointerdown', (e) => { dragStartX = e.clientX; dragStartY = e.clientY; lastScrollY = e.clientY; isScrollingPage = false; }, { passive: true });
+    dom.addEventListener('pointermove', (e) => {
+      const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+      if (!isScrollingPage && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { isScrollingPage = true; lastScrollY = e.clientY; }
+      if (isScrollingPage) { window.scrollBy({ top: lastScrollY - e.clientY, left: 0, behavior: 'instant' }); lastScrollY = e.clientY; return; }
+      onPointerHover3D(e);
+    }, { passive: true });
+    dom.addEventListener('pointerup', (e) => {
+      const shouldClick = !isScrollingPage && Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) < 8;
+      isScrollingPage = false;
+      if (shouldClick) onPointerClick3D(e);
+    }, { passive: true });
+    dom.addEventListener('pointercancel', () => { isScrollingPage = false; }, { passive: true });
       window.addEventListener('resize', onResize3D);
 
       animate3D();
